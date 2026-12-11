@@ -18,6 +18,10 @@ class LLMAuthError(RuntimeError):
     """Raised immediately on 401/403 LLM authentication failures without retrying."""
 
 
+class CallCapExceededError(RuntimeError):
+    """Raised when total LLM calls reach config.MAX_LLM_CALLS_PER_RUN."""
+
+
 def wrap_untrusted_text(tag: str, text: str) -> str:
     """Wrap user or job-posting text in explicit data-only delimiters (Rule 5)."""
     safe_tag = tag.strip().lower().replace(" ", "_")
@@ -52,16 +56,19 @@ def invoke_structured_with_fallback(
     *,
     use_main_model: bool = False,
     llm_override: BaseChatModel | None = None,
+    fallback_llm_override: BaseChatModel | None = None,
+    warnings_out: list[str] | None = None,
 ) -> SchemaT:
     """Invoke an LLM with Pydantic structured output, retries, and fallback model.
 
     Enforces the per-run LLM call cap, retries malformed structured responses
-    up to ``LLM_MAX_STRUCTURED_RETRIES`` times on the primary tier, and escalates
-    to ``FALLBACK_LLM_MODEL`` if validation still fails. Never retries 401/403.
+    up to ``LLM_MAX_STRUCTURED_RETRIES`` times on the primary tier (including the
+    validation error in the retry prompt), and escalates to ``FALLBACK_LLM_MODEL``
+    if validation still fails. Never retries 401/403.
     """
     tracker = get_usage_tracker()
     if tracker.total_calls() >= config.MAX_LLM_CALLS_PER_RUN:
-        raise RuntimeError(
+        raise CallCapExceededError(
             f"Per-run LLM call cap ({config.MAX_LLM_CALLS_PER_RUN}) reached; aborting safely."
         )
 
@@ -87,24 +94,31 @@ def invoke_structured_with_fallback(
                 # Escalate immediately to fallback with clean messages on 413/429.
                 working_messages = list(messages)
                 break
-            if isinstance(exc, (ValidationError, ValueError, TypeError)) or attempt < config.LLM_MAX_STRUCTURED_RETRIES:
+            if attempt < config.LLM_MAX_STRUCTURED_RETRIES:
+                err_detail = str(exc).strip()[:400]
                 working_messages = list(messages) + [
                     HumanMessage(
                         content=(
-                            f"Your previous response did not satisfy the {schema.__name__} schema "
-                            f"({type(exc).__name__}). Return strictly valid structured JSON matching all field rules."
+                            f"Your previous response failed {schema.__name__} validation "
+                            f"({type(exc).__name__}: {err_detail}). "
+                            "Return strictly valid structured JSON matching every field rule."
                         )
                     )
                 ]
                 continue
             break
 
-    if llm_override is not None:
+    if llm_override is not None and fallback_llm_override is None:
         raise RuntimeError(
             f"Structured output failed for {schema.__name__}: {type(last_error).__name__}"
         ) from last_error
 
-    fallback = get_fallback_llm()
+    if warnings_out is not None:
+        warnings_out.append(
+            f"Primary model failed structured output for {schema.__name__}; switched to fallback model."
+        )
+
+    fallback = fallback_llm_override or get_fallback_llm()
     try:
         result = fallback.with_structured_output(schema).invoke(working_messages)
         if isinstance(result, schema):

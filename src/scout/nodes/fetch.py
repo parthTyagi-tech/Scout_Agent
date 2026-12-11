@@ -102,6 +102,7 @@ def fetch_node(
     ]
 
     calls_this_fetch = 0
+    tool_cap_hit = False
     while (
         calls_this_fetch < config.MAX_TOOL_CALLS_PER_FETCH
         and total_tool_calls < config.MAX_TOOL_CALLS_PER_RUN
@@ -122,10 +123,10 @@ def fetch_node(
             break
 
         for tc in tool_calls:
-            if (
-                calls_this_fetch >= config.MAX_TOOL_CALLS_PER_FETCH
-                or total_tool_calls >= config.MAX_TOOL_CALLS_PER_RUN
-            ):
+            if total_tool_calls >= config.MAX_TOOL_CALLS_PER_RUN:
+                tool_cap_hit = True
+                break
+            if calls_this_fetch >= config.MAX_TOOL_CALLS_PER_FETCH:
                 break
 
             calls_this_fetch += 1
@@ -202,12 +203,19 @@ def fetch_node(
         if len(deduped_after_turn) >= search_plan.target_postings:
             break
 
+    warnings = list(state.get("warnings", []))
+    if total_tool_calls >= config.MAX_TOOL_CALLS_PER_RUN and (tool_cap_hit or calls_this_fetch == 0):
+        cap_msg = f"Per-run tool call cap ({config.MAX_TOOL_CALLS_PER_RUN}) reached; stopped further Adzuna queries."
+        if cap_msg not in warnings:
+            warnings.append(cap_msg)
+
     return {
         "postings": collected_postings,
         "raw_posting_count": raw_posting_count,
         "tool_calls_made": total_tool_calls,
         "fetch_errors": fetch_errors,
         "assumptions": assumptions,
+        "warnings": warnings,
     }
 
 

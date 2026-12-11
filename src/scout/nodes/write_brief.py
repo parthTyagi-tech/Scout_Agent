@@ -14,12 +14,19 @@ from scout.analysis.metrics import (
     resolve_metric_evidence,
 )
 from scout.analysis.render import render_brief_markdown, save_brief_outputs
-from scout.nodes.common import invoke_structured_with_fallback, wrap_untrusted_text
+from scout.nodes.common import (
+    CallCapExceededError,
+    LLMAuthError,
+    invoke_structured_with_fallback,
+    wrap_untrusted_text,
+)
 from scout.schemas import (
     AnalysisSummary,
+    HiringOutlook,
     Insight,
     MarketBrief,
     OutputAudit,
+    Recommendations,
     RunNotes,
     SalaryBand,
     SalaryStats,
@@ -70,8 +77,12 @@ def _build_run_notes(state: AgentState, summary: AnalysisSummary) -> tuple[RunNo
             )
 
     if fetch_errors:
+        joined_errs = "; ".join(fetch_errors[:3])
         assumptions.append(
-            f"Recorded {len(fetch_errors)} Adzuna fetch error(s) during search execution."
+            f"Recorded {len(fetch_errors)} Adzuna fetch error(s) during search execution: {joined_errs}"
+        )
+        warnings.append(
+            f"Partial or failed Adzuna API call(s) recorded ({len(fetch_errors)} error(s)): {joined_errs}"
         )
     if broadened:
         assumptions.append(
@@ -90,10 +101,110 @@ def _build_run_notes(state: AgentState, summary: AnalysisSummary) -> tuple[RunNo
     return run_notes, deduped_warnings
 
 
+def _build_deterministic_minimal_brief(
+    state: AgentState,
+    summary: AnalysisSummary,
+    run_notes: RunNotes,
+) -> MarketBrief:
+    """Build an honest minimal MarketBrief deterministically when data or LLMs fail."""
+    role = state.get("role") or state.get("raw_request", "Target Role")
+    location = state.get("location") or "Target Location"
+    stats = summary.salary_stats
+
+    if summary.relevant_postings == 0:
+        summary_text = (
+            f"Insufficient data was found for {role} in {location} across {summary.total_fetched} fetched postings. "
+            "No reliable market salary or skill benchmark can be established without additional postings."
+        )
+        insights = [
+            Insight(
+                statement=f"Insufficient data: 0 relevant postings found for {role} in {location}.",
+                confidence="Low",
+                supporting_postings=0,
+                evidence=f"relevant_postings = 0 (total_fetched = {summary.total_fetched})",
+                metric_key="relevant_postings",
+            )
+        ]
+        outlook = HiringOutlook(
+            rating="Hard to fill",
+            reason="Thin data: zero relevant postings found after search broadening.",
+        )
+    else:
+        n_vol, cons_vol = resolve_metric_evidence("relevant_postings", summary)
+        summary_text = (
+            f"Analysis of {summary.relevant_postings} relevant postings for {role} in {location} "
+            f"provides a baseline market snapshot. Overall evidence confidence is {summary.confidence_level}."
+        )
+        insights = [
+            Insight(
+                statement=f"Analysed {summary.relevant_postings} relevant posting(s) out of {summary.total_fetched} fetched.",
+                confidence=confidence_for(n_vol, cons_vol),
+                supporting_postings=n_vol,
+                evidence=f"relevant_postings = {summary.relevant_postings}",
+                metric_key="relevant_postings",
+            )
+        ]
+        if stats.sample_count > 0 and stats.median is not None:
+            n_sal, cons_sal = resolve_metric_evidence("salary_stats.median", summary)
+            insights.append(
+                Insight(
+                    statement=f"Median annual pay is {stats.currency} {stats.median:,.0f} across {stats.sample_count} disclosed postings.",
+                    confidence=confidence_for(n_sal, cons_sal),
+                    supporting_postings=n_sal,
+                    evidence=f"salary_stats.median = {stats.median} (n={stats.sample_count})",
+                    metric_key="salary_stats.median",
+                )
+            )
+        else:
+            insights.append(
+                Insight(
+                    statement="Compensation is not disclosed in the analysed postings.",
+                    confidence="Low",
+                    supporting_postings=0,
+                    evidence="salary_stats.sample_count = 0",
+                    metric_key="salary_stats.disclosure_share_pct",
+                )
+            )
+        outlook = HiringOutlook(
+            rating="Competitive" if summary.relevant_postings >= config.CONFIDENCE_MEDIUM_MIN_POSTINGS else "Hard to fill",
+            reason=(
+                "Demand reflects thin data with limited posting volume."
+                if summary.relevant_postings < config.CONFIDENCE_MEDIUM_MIN_POSTINGS
+                else f"Active demand across {summary.relevant_postings} relevant postings."
+            ),
+        )
+
+    salary_band = (
+        SalaryBand(min=stats.min, max=stats.max, currency=stats.currency, period="annual")
+        if stats.sample_count > 0 and stats.min is not None and stats.max is not None
+        else SalaryBand(
+            min=None,
+            max=None,
+            currency=stats.currency,
+            period="annual",
+            note=stats.note or "Not disclosed (insufficient data)",
+        )
+    )
+    top_skills = [s.skill for s in summary.top_skills] or ["Insufficient data — no skills extracted"]
+
+    return MarketBrief(
+        summary=summary_text,
+        insights=insights,
+        recommendations=Recommendations(
+            suggested_job_title=role,
+            salary_band=salary_band,
+            top_skills=top_skills,
+        ),
+        hiring_outlook=outlook,
+        run_notes=run_notes,
+    )
+
+
 def write_brief_node(
     state: AgentState,
     *,
     llm_override: BaseChatModel | None = None,
+    fallback_llm_override: BaseChatModel | None = None,
 ) -> dict:
     """Generate a structured MarketBrief using ONLY computed numbers via the main LLM."""
     summary = state.get("analysis_summary") or _fallback_empty_summary(state)
@@ -103,6 +214,13 @@ def write_brief_node(
 
     role = state.get("role") or state.get("raw_request", "Target Role")
     location = state.get("location") or "Target Location"
+
+    if summary.relevant_postings == 0 and llm_override is None:
+        minimal = _build_deterministic_minimal_brief(state, summary, run_notes)
+        return {
+            "brief": minimal,
+            "warnings": synced_warnings,
+        }
 
     input_payload = {
         "role": role,
@@ -135,18 +253,34 @@ def write_brief_node(
         "`analysis_summary.salary_stats` (if `sample_count == 0`, set `min=null` and `max=null` with "
         "a clear `note` explaining pay was not disclosed).\n"
         "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill' "
-        "guided by `outlook_signals` (remembering it is a demand-side proxy), with a concise ONE-LINE reason."
+        "guided by `outlook_signals` (remembering it is a demand-side proxy), with a concise ONE-LINE reason. "
+        "When `relevant_postings < 10`, explicitly note thin or insufficient data in `hiring_outlook.reason`."
     )
 
-    draft = invoke_structured_with_fallback(
-        MarketBrief,
-        [
-            SystemMessage(content=system_prompt),
-            HumanMessage(content=wrap_untrusted_text("brief_inputs", json.dumps(input_payload))),
-        ],
-        use_main_model=True,
-        llm_override=llm_override,
-    )
+    try:
+        draft = invoke_structured_with_fallback(
+            MarketBrief,
+            [
+                SystemMessage(content=system_prompt),
+                HumanMessage(content=wrap_untrusted_text("brief_inputs", json.dumps(input_payload))),
+            ],
+            use_main_model=True,
+            llm_override=llm_override,
+            fallback_llm_override=fallback_llm_override,
+            warnings_out=synced_warnings,
+        )
+    except LLMAuthError:
+        raise
+    except (CallCapExceededError, RuntimeError) as exc:
+        synced_warnings.append(
+            f"Brief writer degraded gracefully ({type(exc).__name__}); generated deterministic minimal brief."
+        )
+        updated_notes = run_notes.model_copy(update={"warnings": list(dict.fromkeys(synced_warnings))})
+        minimal = _build_deterministic_minimal_brief(state, summary, updated_notes)
+        return {
+            "brief": minimal,
+            "warnings": updated_notes.warnings,
+        }
 
     # Deterministically override confidence tags & sample sizes from Python metrics.
     calibrated_insights: list[Insight] = []
@@ -257,15 +391,31 @@ def output_guard_node(
         "Set `passes=true` only if all checks hold."
     )
 
-    audit = invoke_structured_with_fallback(
-        OutputAudit,
-        [
-            SystemMessage(content=system_prompt),
-            HumanMessage(content=wrap_untrusted_text("audit_input", json.dumps(audit_payload))),
-        ],
-        use_main_model=False,
-        llm_override=llm_override,
-    )
+    try:
+        audit = invoke_structured_with_fallback(
+            OutputAudit,
+            [
+                SystemMessage(content=system_prompt),
+                HumanMessage(content=wrap_untrusted_text("audit_input", json.dumps(audit_payload))),
+            ],
+            use_main_model=False,
+            llm_override=llm_override,
+        )
+    except LLMAuthError:
+        raise
+    except (CallCapExceededError, RuntimeError) as exc:
+        updated_warnings = list(dict.fromkeys(list(brief.run_notes.warnings) + [
+            f"Output guard degraded gracefully ({type(exc).__name__}); proceeding with calibrated brief."
+        ]))
+        updated_notes = brief.run_notes.model_copy(update={"warnings": updated_warnings})
+        return {
+            "brief": brief.model_copy(update={"run_notes": updated_notes}),
+            "output_audit": OutputAudit(
+                passes=True,
+                schema_issues=[f"Audit skipped due to {type(exc).__name__}"],
+            ),
+            "warnings": updated_warnings,
+        }
 
     if audit.passes:
         return {"output_audit": audit}

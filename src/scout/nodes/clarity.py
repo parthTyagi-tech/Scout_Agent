@@ -9,7 +9,12 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.types import interrupt
 
 from scout import config
-from scout.nodes.common import invoke_structured_with_fallback, wrap_untrusted_text
+from scout.nodes.common import (
+    CallCapExceededError,
+    LLMAuthError,
+    invoke_structured_with_fallback,
+    wrap_untrusted_text,
+)
 from scout.nodes.guard import evaluate_guard
 from scout.schemas import (
     ClarityDecision,
@@ -81,6 +86,7 @@ def check_clarity_node(
     seniority = state.get("seniority")
     work_mode = state.get("work_mode")
 
+    previously_asked = [qa.question for qa in qa_history]
     context_block = wrap_untrusted_text(
         "hiring_context",
         (
@@ -89,6 +95,7 @@ def check_clarity_node(
             f"Parsed location: {location}\n"
             f"Parsed seniority: {seniority}\n"
             f"Parsed work_mode: {work_mode}\n"
+            f"Previously Asked Questions (DO NOT REPEAT): {previously_asked}\n"
             f"Clarification Q&A history:\n{_format_qa_history(qa_history)}"
         ),
     )
@@ -101,16 +108,28 @@ def check_clarity_node(
             "(for example: searching broad engineering roles or statewide scope if the user left it open) "
             "and optionally provide sensible non-empty default_role / default_location if still missing."
         )
-        assumed = invoke_structured_with_fallback(
-            ClarificationAssumptions,
-            [SystemMessage(content=system_prompt), HumanMessage(content=context_block)],
-            use_main_model=False,
-            llm_override=llm_override,
-        )
-        updated_assumptions = list(state.get("assumptions", [])) + list(assumed.assumptions)
+        try:
+            assumed = invoke_structured_with_fallback(
+                ClarificationAssumptions,
+                [SystemMessage(content=system_prompt), HumanMessage(content=context_block)],
+                use_main_model=False,
+                llm_override=llm_override,
+            )
+            new_assumptions = list(assumed.assumptions)
+            resolved_role = role or assumed.default_role
+            resolved_loc = location or assumed.default_location
+        except LLMAuthError:
+            raise
+        except (CallCapExceededError, RuntimeError):
+            new_assumptions = [
+                "Clarification cap reached; proceeding with original parsed role and location."
+            ]
+            resolved_role = role or raw_request
+            resolved_loc = location
+        updated_assumptions = list(state.get("assumptions", [])) + new_assumptions
         return {
-            "role": role or assumed.default_role,
-            "location": location or assumed.default_location,
+            "role": resolved_role,
+            "location": resolved_loc,
             "needs_clarification": False,
             "clarifying_questions": [],
             "assumptions": updated_assumptions,
@@ -126,15 +145,29 @@ def check_clarity_node(
         "'Engineer' without specialty), when the location is a whole state/country or missing without "
         "clarifying whether to search statewide or a specific city (such as 'Texas'), or when a clarification "
         "reply was vague (such as 'idk anything') and this is still below the clarification cap.\n"
+        "- NEVER repeat any question already listed in `Previously Asked Questions`. If another round is "
+        "needed, ask a DIFFERENT, complementary question (for example, narrowing work mode, seniority, or "
+        "confirming a broad default scope).\n"
         f"- When is_clear=false, ask between {config.MIN_CLARIFYING_QUESTIONS} and "
         f"{config.MAX_CLARIFYING_QUESTIONS} specific, non-overlapping questions."
     )
-    decision = invoke_structured_with_fallback(
-        ClarityDecision,
-        [SystemMessage(content=system_prompt), HumanMessage(content=context_block)],
-        use_main_model=False,
-        llm_override=llm_override,
-    )
+    try:
+        decision = invoke_structured_with_fallback(
+            ClarityDecision,
+            [SystemMessage(content=system_prompt), HumanMessage(content=context_block)],
+            use_main_model=False,
+            llm_override=llm_override,
+        )
+    except LLMAuthError:
+        raise
+    except (CallCapExceededError, RuntimeError) as exc:
+        warnings = list(state.get("warnings", []))
+        warnings.append(f"Clarity check degraded gracefully ({type(exc).__name__}); proceeding.")
+        return {
+            "needs_clarification": False,
+            "clarifying_questions": [],
+            "warnings": warnings,
+        }
 
     if decision.is_clear:
         return {

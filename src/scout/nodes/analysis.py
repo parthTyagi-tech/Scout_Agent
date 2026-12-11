@@ -10,7 +10,12 @@ from langgraph.types import Send
 
 from scout import config
 from scout.analysis.metrics import compute_analysis_summary
-from scout.nodes.common import invoke_structured_with_fallback, wrap_untrusted_text
+from scout.nodes.common import (
+    CallCapExceededError,
+    LLMAuthError,
+    invoke_structured_with_fallback,
+    wrap_untrusted_text,
+)
 from scout.schemas import (
     BatchAnalysis,
     Posting,
@@ -98,16 +103,23 @@ def analyse_batch_node(
             for p in sub_batch
         ]
         payload_text = wrap_untrusted_text("analysis_batch", json.dumps(compact_items))
-        batch_output = invoke_structured_with_fallback(
-            BatchAnalysis,
-            [SystemMessage(content=system_prompt), HumanMessage(content=payload_text)],
-            use_main_model=False,
-            llm_override=llm_override,
-        )
-        valid_ids = {p.id for p in sub_batch}
-        all_extractions.extend(
-            ext for ext in batch_output.extractions if ext.posting_id in valid_ids
-        )
+        try:
+            batch_output = invoke_structured_with_fallback(
+                BatchAnalysis,
+                [SystemMessage(content=system_prompt), HumanMessage(content=payload_text)],
+                use_main_model=False,
+                llm_override=llm_override,
+            )
+            valid_ids = {p.id for p in sub_batch}
+            all_extractions.extend(
+                ext for ext in batch_output.extractions if ext.posting_id in valid_ids
+            )
+        except LLMAuthError:
+            raise
+        except (CallCapExceededError, RuntimeError):
+            # Stop remaining sub-batches gracefully on cap or total LLM failure;
+            # merge_analysis_node records any unanalysed posting shortfall.
+            break
 
     return {"batch_results": all_extractions}
 
@@ -234,16 +246,36 @@ def merge_analysis_node(
         for p in relevant_postings
         if not p.salary_is_predicted and (p.salary_min is not None or p.salary_max is not None)
     ]
-    salary_decisions = _classify_salary_batches(
-        disclosed_non_predicted,
-        extractions_by_id,
-        target_currency,
-        llm_override=llm_override,
-    )
-    canonical_map = _canonicalise_skills_once(
-        relevant_extractions,
-        llm_override=llm_override,
-    )
+    warnings = list(state.get("warnings", []))
+    if postings and len(extractions_by_id) < len(postings):
+        warnings.append(
+            f"Partial batch analysis: extracted {len(extractions_by_id)} of {len(postings)} postings "
+            "(LLM call cap or extraction error)."
+        )
+
+    try:
+        salary_decisions = _classify_salary_batches(
+            disclosed_non_predicted,
+            extractions_by_id,
+            target_currency,
+            llm_override=llm_override,
+        )
+    except LLMAuthError:
+        raise
+    except (CallCapExceededError, RuntimeError) as exc:
+        salary_decisions = []
+        warnings.append(f"Salary classification degraded gracefully ({type(exc).__name__}).")
+
+    try:
+        canonical_map = _canonicalise_skills_once(
+            relevant_extractions,
+            llm_override=llm_override,
+        )
+    except LLMAuthError:
+        raise
+    except (CallCapExceededError, RuntimeError) as exc:
+        canonical_map = {}
+        warnings.append(f"Skill canonicalisation degraded gracefully ({type(exc).__name__}).")
 
     total_fetched = int(state.get("raw_posting_count", len(postings)))
     duplicates_removed = int(state.get("duplicates_removed", 0))
@@ -282,4 +314,5 @@ def merge_analysis_node(
         "analysis_summary": summary,
         "postings_analysed": summary.relevant_postings,
         "assumptions": assumptions,
+        "warnings": list(dict.fromkeys(warnings)),
     }
