@@ -10,6 +10,8 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
+from langgraph.store.base import BaseStore
+from langgraph.store.memory import InMemoryStore
 from langgraph.types import Send
 from pydantic import BaseModel
 
@@ -40,6 +42,11 @@ def create_checkpointer() -> MemorySaver:
         if issubclass(cls, BaseModel) and cls.__module__ == "scout.schemas"
     ]
     return MemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=allowed_types))
+
+
+def create_store() -> InMemoryStore:
+    """Create an InMemoryStore for cross-thread user preference memory."""
+    return InMemoryStore()
 
 
 def _route_after_guard(state: AgentState) -> str:
@@ -99,10 +106,11 @@ def _route_after_output_guard(state: AgentState) -> str:
 def build_graph(
     *,
     checkpointer: Any | None = None,
+    store: BaseStore | None = None,
     llm_override: BaseChatModel | None = None,
     require_plan_approval: bool = config.ENABLE_PLAN_APPROVAL_PAUSE,
 ):
-    """Compile the Talent Market Scout StateGraph with a MemorySaver checkpointer."""
+    """Compile the Talent Market Scout StateGraph with checkpointer and Store."""
     builder = StateGraph(AgentState)
 
     if llm_override is not None:
@@ -184,4 +192,5 @@ def build_graph(
     builder.add_edge("render_and_save_node", END)
 
     active_checkpointer = checkpointer if checkpointer is not None else create_checkpointer()
-    return builder.compile(checkpointer=active_checkpointer)
+    active_store = store if store is not None else create_store()
+    return builder.compile(checkpointer=active_checkpointer, store=active_store)

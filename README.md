@@ -11,10 +11,23 @@ Human-in-the-loop AI agent built with **LangGraph** and **LangChain** that turns
    pip install -r requirements.txt
    pip install -e .
    ```
-3. Run the CLI:
-   ```bash
-   python run_cli.py --request "Data Analyst, Bangalore"
-   ```
+
+## Running Locally
+
+- **CLI:**
+  ```bash
+  python run_cli.py --request "Data Analyst, Bangalore"
+  # Optional Pause 2 plan approval & persistent user memory:
+  python run_cli.py --request "Engineer, Texas" --user-id parth --approve-plan
+  ```
+- **Streamlit Web UI:**
+  ```bash
+  streamlit run app/streamlit_app.py
+  ```
+- **Tests:**
+  ```bash
+  pytest -v
+  ```
 
 ## Methodology & Design Justifications
 
@@ -27,3 +40,28 @@ Confidence tags on insights are computed deterministically in Python (`src/scout
 
 ### Hiring Outlook Limitations (Demand-Side Proxy)
 Adzuna provides **demand-side job posting data only** and exposes no direct candidate-supply, applicant-per-role, or time-to-fill telemetry. Accordingly, `HiringOutlook` (`Favourable`, `Competitive`, or `Hard to fill`) is a **demand-side proxy** informed by deterministic posting volume, top-3 employer concentration, 7-day/30-day posting freshness, pay disclosure share, and skill breadth.
+
+## Deploy (Streamlit Community Cloud & Hugging Face Spaces)
+
+### Option A: Streamlit Community Cloud
+1. Push this repository to GitHub (never commit `.env` or any keys).
+2. In [share.streamlit.io](https://share.streamlit.io), select your repo (`main` branch) and set **Main file path** to `app/streamlit_app.py`.
+3. Under **App settings -> Secrets**, add your environment variables in TOML format (matching `.env.example`):
+   ```toml
+   ADZUNA_APP_ID = "..."
+   ADZUNA_APP_KEY = "..."
+   LLM_PROVIDER = "google_genai"
+   LLM_MODEL = "gemini-2.5-flash"
+   CHEAP_LLM_MODEL = "..."
+   FALLBACK_LLM_MODEL = "..."
+   GOOGLE_API_KEY = "..."
+   ```
+   (`app/streamlit_app.py` reads `st.secrets` into `os.environ` automatically.)
+
+### Option B: Hugging Face Spaces (Streamlit SDK)
+1. Create a Space with the **Streamlit** SDK and set `app_file: app/streamlit_app.py` in the Space `README.md` frontmatter.
+2. Add the same key/value pairs from `.env.example` under **Settings -> Variables and secrets** (as Secrets).
+3. Ensure `requirements.txt` and `pyproject.toml` are in the repository root.
+
+### Deployment Limitations
+- Both `MemorySaver` (checkpointing paused threads) and `InMemoryStore` (long-term user preferences keyed by `user_id`) store state **in memory**. Server restarts or container sleep cycles clear paused threads and remembered preferences; swap in a SQLite or Postgres LangGraph checkpointer/store for durable multi-session persistence.

@@ -16,6 +16,7 @@ def run_interactive(
     request_text: str,
     thread_id: str | None = None,
     *,
+    user_id: str = "default_user",
     require_plan_approval: bool = False,
 ) -> dict:
     """Execute the Talent Market Scout graph and handle any HITL interrupts."""
@@ -28,7 +29,7 @@ def run_interactive(
 
     print(f"Thread ID: {active_thread_id}")
     result = graph.invoke(
-        {"raw_request": request_text, "thread_id": active_thread_id},
+        {"raw_request": request_text, "thread_id": active_thread_id, "user_id": user_id},
         config=run_config,
     )
 
@@ -113,6 +114,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Talent Market Scout CLI.")
     parser.add_argument("--request", type=str, default=None, help="Hiring request text.")
     parser.add_argument("--thread-id", type=str, default=None, help="Optional LangGraph thread_id.")
+    parser.add_argument("--user-id", type=str, default="default_user", help="User ID for long-term memory.")
     parser.add_argument(
         "--approve-plan",
         action="store_true",
@@ -124,6 +126,7 @@ def main() -> None:
     run_interactive(
         request_text,
         thread_id=args.thread_id,
+        user_id=args.user_id,
         require_plan_approval=args.approve_plan,
     )
 

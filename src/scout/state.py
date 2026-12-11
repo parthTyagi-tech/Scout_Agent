@@ -29,6 +29,8 @@ class AgentState(TypedDict, total=False):
 
     # --- Input & guard ---
     raw_request: Required[str]  # Original hiring prompt entered by the user at graph entry.
+    user_id: str  # Optional user identifier keying long-term preference memory in LangGraph Store.
+    user_specified_currency: bool  # Tracks whether the user explicitly requested a currency vs country default.
     guard_verdict: GuardVerdict | None  # Input-guard verdict screening invalid, unsafe, or injection text.
     rejected_reason: str | None  # Polite refusal message set when the input guard routes to END.
 

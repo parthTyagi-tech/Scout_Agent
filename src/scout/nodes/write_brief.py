@@ -6,6 +6,7 @@ import json
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.store.base import BaseStore
 
 from scout import config
 from scout.analysis.metrics import (
@@ -438,12 +439,29 @@ def output_guard_node(
     }
 
 
-def render_and_save_node(state: AgentState) -> dict:
-    """Render MarketBrief to Markdown and save brief.json + brief.md under outputs/<thread_id>/."""
+def render_and_save_node(
+    state: AgentState,
+    *,
+    store: BaseStore = None,  # type: ignore[assignment]
+) -> dict:
+    """Render MarketBrief, save brief.json + brief.md, and persist user preferences."""
     brief = state.get("brief")
     summary = state.get("analysis_summary") or _fallback_empty_summary(state)
     if brief is None:
         return {"brief_markdown": "", "brief_paths": {}}
+
+    user_id = str(state.get("user_id") or "").strip()
+    if store is not None and user_id:
+        existing_item = store.get(("user_preferences", user_id), "profile")
+        profile = dict(existing_item.value) if (existing_item and isinstance(existing_item.value, dict)) else {}
+        if state.get("user_specified_currency") and state.get("currency"):
+            profile["preferred_currency"] = state["currency"]
+        if state.get("seniority"):
+            profile["default_seniority"] = state["seniority"]
+        if state.get("work_mode"):
+            profile["default_work_mode"] = state["work_mode"]
+        if profile:
+            store.put(("user_preferences", user_id), "profile", profile)
 
     brief_md = render_brief_markdown(brief, summary, state)
     thread_id = str(state.get("thread_id") or "default_thread")

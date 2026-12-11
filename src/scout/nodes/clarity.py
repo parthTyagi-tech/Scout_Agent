@@ -251,6 +251,7 @@ def clarify_node(
         "seniority": reparsed.seniority or state.get("seniority"),
         "work_mode": reparsed.work_mode or state.get("work_mode"),
         "currency": reparsed.currency or state.get("currency"),
+        "user_specified_currency": bool(reparsed.currency or state.get("user_specified_currency")),
         "user_answers": merged_answers,
         "questions_asked_and_answers": merged_qa,
         "clarification_rounds": current_round + 1,
