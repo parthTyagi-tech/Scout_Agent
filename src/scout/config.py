@@ -73,6 +73,10 @@ LLM_MAX_STRUCTURED_RETRIES: int = 2   # Retries before falling back to FALLBACK_
 MAX_OUTPUT_AUDIT_RETRIES: int = 1     # Output guard regenerates brief at most once
 MAX_LLM_CALLS_PER_RUN: int = 80       # Hard per-run cap to prevent runaway API spend
 
+# Assessment brief formatting bounds (MarketBrief.summary must be 2-3 sentences).
+MIN_SUMMARY_SENTENCES: int = 2
+MAX_SUMMARY_SENTENCES: int = 3
+
 
 def _load_env_file() -> None:
     """Load the nearest .env file without overriding pre-set process env vars."""
