@@ -17,9 +17,11 @@ graph TD;
 	fetch_node(fetch_node)
 	dedupe_node(dedupe_node)
 	broaden_node(broaden_node)
-	analysis_node(analysis_node)
+	analyse_batch(analyse_batch)
+	merge_analysis_node(merge_analysis_node)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> input_guard_node;
+	analyse_batch --> merge_analysis_node;
 	approve_plan_node -. &nbsp;end&nbsp; .-> __end__;
 	approve_plan_node -.-> fetch_node;
 	broaden_node --> fetch_node;
@@ -27,7 +29,7 @@ graph TD;
 	check_clarity_node -.-> plan_node;
 	clarify_node -. &nbsp;end&nbsp; .-> __end__;
 	clarify_node -.-> check_clarity_node;
-	dedupe_node -.-> analysis_node;
+	dedupe_node -.-> analyse_batch;
 	dedupe_node -.-> broaden_node;
 	fetch_node --> dedupe_node;
 	input_guard_node -. &nbsp;end&nbsp; .-> __end__;
@@ -35,8 +37,9 @@ graph TD;
 	intake_node --> check_clarity_node;
 	plan_node -.-> approve_plan_node;
 	plan_node -.-> fetch_node;
-	analysis_node --> __end__;
+	merge_analysis_node --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc
+
 ```

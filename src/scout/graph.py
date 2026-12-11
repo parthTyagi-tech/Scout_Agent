@@ -10,10 +10,15 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 from pydantic import BaseModel
 
 from scout import config, schemas
-from scout.nodes.analysis import analysis_node
+from scout.nodes.analysis import (
+    analyse_batch_node,
+    fan_out_analysis_batches,
+    merge_analysis_node,
+)
 from scout.nodes.clarity import check_clarity_node, clarify_node
 from scout.nodes.fetch import broaden_node, dedupe_node, fetch_node
 from scout.nodes.guard import input_guard_node
@@ -67,15 +72,13 @@ def _route_after_approve_plan(state: AgentState) -> str:
     return "fetch_node"
 
 
-def _route_after_dedupe(state: AgentState) -> str:
-    """Conditional edge #2: continue if enough relevant postings or max retries hit, else broaden."""
+def _route_after_dedupe(state: AgentState) -> str | list[Send]:
+    """Conditional edge #2: broaden if sparse (< MIN_POSTINGS_ENOUGH) and retries remain, else fan out batches."""
     relevant_count = len(state.get("relevant_posting_ids", []))
     retry_count = int(state.get("retry_count", 0))
-    if relevant_count >= config.MIN_POSTINGS_ENOUGH:
-        return "analysis_node"
-    if retry_count < config.MAX_BROADEN_RETRIES:
+    if relevant_count < config.MIN_POSTINGS_ENOUGH and retry_count < config.MAX_BROADEN_RETRIES:
         return "broaden_node"
-    return "analysis_node"
+    return fan_out_analysis_batches(state)
 
 
 def build_graph(
@@ -97,6 +100,8 @@ def build_graph(
         builder.add_node("fetch_node", partial(fetch_node, llm_override=llm_override))
         builder.add_node("dedupe_node", partial(dedupe_node, llm_override=llm_override))
         builder.add_node("broaden_node", partial(broaden_node, llm_override=llm_override))
+        builder.add_node("analyse_batch", partial(analyse_batch_node, llm_override=llm_override))
+        builder.add_node("merge_analysis_node", partial(merge_analysis_node, llm_override=llm_override))
     else:
         builder.add_node("input_guard_node", input_guard_node)
         builder.add_node("intake_node", intake_node)
@@ -107,8 +112,8 @@ def build_graph(
         builder.add_node("fetch_node", fetch_node)
         builder.add_node("dedupe_node", dedupe_node)
         builder.add_node("broaden_node", broaden_node)
-
-    builder.add_node("analysis_node", analysis_node)
+        builder.add_node("analyse_batch", analyse_batch_node)
+        builder.add_node("merge_analysis_node", merge_analysis_node)
 
     builder.add_edge(START, "input_guard_node")
     builder.add_conditional_edges(
@@ -141,10 +146,11 @@ def build_graph(
     builder.add_conditional_edges(
         "dedupe_node",
         _route_after_dedupe,
-        {"analysis_node": "analysis_node", "broaden_node": "broaden_node"},
+        ["broaden_node", "analyse_batch"],
     )
     builder.add_edge("broaden_node", "fetch_node")
-    builder.add_edge("analysis_node", END)
+    builder.add_edge("analyse_batch", "merge_analysis_node")
+    builder.add_edge("merge_analysis_node", END)
 
     active_checkpointer = checkpointer if checkpointer is not None else create_checkpointer()
     return builder.compile(checkpointer=active_checkpointer)

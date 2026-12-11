@@ -6,6 +6,7 @@ from collections import deque
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from langchain_core.messages import AIMessage
 from langgraph.types import Command
 
@@ -76,6 +77,16 @@ def _make_adzuna_raw_list(count: int, *, prefix: str = "id", title: str = "Data 
         }
         for i in range(count)
     ]
+
+
+@pytest.fixture(autouse=True)
+def _stub_step6_analysis(monkeypatch):
+    """Isolate Step 5 fetch/broaden unit tests from Step 6 extraction/merge LLM calls."""
+    monkeypatch.setattr("scout.graph.analyse_batch_node", lambda slice_state, **_: {"batch_results": []})
+    monkeypatch.setattr(
+        "scout.graph.merge_analysis_node",
+        lambda state, **_: {"postings_analysed": len(state.get("relevant_posting_ids", []))},
+    )
 
 
 def test_normal_fetch_via_bind_tools_meets_threshold_without_broadening() -> None:

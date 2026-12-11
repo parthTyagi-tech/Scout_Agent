@@ -406,7 +406,10 @@ class SalaryStats(BaseModel):
     """Deterministic annual compensation statistics computed from plausible postings."""
 
     currency: str
+    period: NormalisedSalaryPeriod = "annual"
     sample_count: int = Field(ge=0)
+    disclosed_count: int = Field(default=0, ge=0)
+    disclosure_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
     predicted_count: int = Field(ge=0)
     excluded_implausible_count: int = Field(ge=0)
     min: float | None = None
@@ -414,6 +417,7 @@ class SalaryStats(BaseModel):
     median: float | None = None
     p75: float | None = None
     max: float | None = None
+    note: str | None = None
 
 
 class AnalysisSummary(BaseModel):
@@ -429,6 +433,13 @@ class AnalysisSummary(BaseModel):
     top_employers: list[EmployerFrequency] = Field(default_factory=list)
     seniority_counts: dict[str, int] = Field(default_factory=dict)
     posting_age_median_days: float | None = None
+    posted_last_7_days_count: int = Field(default=0, ge=0)
+    posted_last_7_days_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    posted_last_30_days_count: int = Field(default=0, ge=0)
+    posted_last_30_days_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    recency_sample_size: int = Field(default=0, ge=0)
+    employers_sample_size: int = Field(default=0, ge=0)
+    skills_sample_size: int = Field(default=0, ge=0)
 
 
 # ---------------------------------------------------------------------------

@@ -78,6 +78,9 @@ def run_interactive(
         print(f"Broadened: {result.get('broadened', [])}")
         if result.get("fetch_errors"):
             print(f"Fetch Errors: {result['fetch_errors']}")
+        if result.get("analysis_summary"):
+            print("\n=== Analysis Summary ===")
+            print(json.dumps(result["analysis_summary"].model_dump(), indent=2))
         qa = result.get("questions_asked_and_answers") or []
         if qa:
             print("Questions & Answers:")

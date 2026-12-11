@@ -113,6 +113,13 @@ MAX_LLM_CALLS_PER_RUN: int = 80       # Hard per-run cap to prevent runaway API 
 MIN_SUMMARY_SENTENCES: int = 2
 MAX_SUMMARY_SENTENCES: int = 3
 
+# Analysis dimension settings (Step 6).
+ANALYSIS_DESCRIPTION_MAX_CHARS: int = 1200  # Truncates posting text sensibly per batch
+TOP_EMPLOYERS_LIMIT: int = 10               # Top 5-10 hiring employers reported
+TOP_SKILLS_LIMIT: int = 10                  # Top 10 canonical skills reported
+RECENCY_WINDOW_SHORT_DAYS: int = 7          # 7-day posting recency bucket
+RECENCY_WINDOW_LONG_DAYS: int = 30          # 30-day posting recency bucket
+
 
 def _load_env_file() -> None:
     """Load the nearest .env file without overriding pre-set process env vars."""
