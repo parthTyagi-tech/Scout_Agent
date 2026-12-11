@@ -462,13 +462,28 @@ class Insight(BaseModel):
         return _require_non_empty(value, info.field_name)
 
 
+class OutlookSignals(BaseModel):
+    """Deterministic demand-side signals passed to the brief writer as an outlook proxy."""
+
+    posting_volume: int = Field(ge=0)
+    employer_concentration_pct: float = Field(ge=0.0, le=100.0)
+    distinct_top_employers_count: int = Field(ge=0)
+    recent_7d_share_pct: float = Field(ge=0.0, le=100.0)
+    recent_30d_share_pct: float = Field(ge=0.0, le=100.0)
+    pay_disclosure_share_pct: float = Field(ge=0.0, le=100.0)
+    skill_breadth_count: int = Field(ge=0)
+    top_skill_share_pct: float = Field(ge=0.0, le=100.0)
+    proxy_caveat: str
+
+
 class SalaryBand(BaseModel):
     """Recommended compensation range grounded in computed salary statistics."""
 
-    min: float = Field(ge=0)
-    max: float = Field(ge=0)
+    min: float | None = Field(default=None, ge=0)
+    max: float | None = Field(default=None, ge=0)
     currency: str
     period: NormalisedSalaryPeriod
+    note: str | None = None
 
     @field_validator("currency")
     @classmethod
@@ -480,7 +495,7 @@ class SalaryBand(BaseModel):
 
     @model_validator(mode="after")
     def _validate_band_order(self) -> SalaryBand:
-        if self.max < self.min:
+        if self.min is not None and self.max is not None and self.max < self.min:
             raise ValueError("salary_band.max must be greater than or equal to salary_band.min.")
         return self
 

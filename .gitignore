@@ -23,3 +23,6 @@ env/
 # Assessment PDF & any local PDFs
 *.pdf
 Joveo_Talent_Agent_Assessment.pdf
+
+# Generated brief outputs (curated examples live in samples/)
+outputs/

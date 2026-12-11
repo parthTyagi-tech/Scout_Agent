@@ -27,7 +27,10 @@ def run_interactive(
     run_config = {"configurable": {"thread_id": active_thread_id}}
 
     print(f"Thread ID: {active_thread_id}")
-    result = graph.invoke({"raw_request": request_text}, config=run_config)
+    result = graph.invoke(
+        {"raw_request": request_text, "thread_id": active_thread_id},
+        config=run_config,
+    )
 
     while "__interrupt__" in result:
         interrupts = result["__interrupt__"]
@@ -81,6 +84,11 @@ def run_interactive(
         if result.get("analysis_summary"):
             print("\n=== Analysis Summary ===")
             print(json.dumps(result["analysis_summary"].model_dump(), indent=2))
+        if result.get("brief_markdown"):
+            print("\n=== Market Brief (Markdown) ===")
+            print(result["brief_markdown"])
+        if result.get("brief_paths"):
+            print(f"Saved Outputs: {result['brief_paths']}")
         qa = result.get("questions_asked_and_answers") or []
         if qa:
             print("Questions & Answers:")

@@ -35,6 +35,17 @@ def _is_auth_error(exc: Exception) -> bool:
     return False
 
 
+def _is_quota_or_size_error(exc: Exception) -> bool:
+    """Detect HTTP 413 (payload too large) or 429 (rate/TPM limit) to escalate immediately."""
+    status = getattr(exc, "status_code", None)
+    if status in (413, 429):
+        return True
+    response = getattr(exc, "response", None)
+    if response is not None and getattr(response, "status_code", None) in (413, 429):
+        return True
+    return False
+
+
 def invoke_structured_with_fallback(
     schema: type[SchemaT],
     messages: list[BaseMessage],
@@ -72,6 +83,10 @@ def invoke_structured_with_fallback(
                     "Check your provider API key in .env."
                 ) from exc
             last_error = exc
+            if _is_quota_or_size_error(exc):
+                # Escalate immediately to fallback with clean messages on 413/429.
+                working_messages = list(messages)
+                break
             if isinstance(exc, (ValidationError, ValueError, TypeError)) or attempt < config.LLM_MAX_STRUCTURED_RETRIES:
                 working_messages = list(messages) + [
                     HumanMessage(

@@ -24,6 +24,11 @@ from scout.nodes.fetch import broaden_node, dedupe_node, fetch_node
 from scout.nodes.guard import input_guard_node
 from scout.nodes.intake import intake_node
 from scout.nodes.plan import approve_plan_node, plan_node
+from scout.nodes.write_brief import (
+    output_guard_node,
+    render_and_save_node,
+    write_brief_node,
+)
 from scout.state import AgentState
 
 
@@ -81,6 +86,16 @@ def _route_after_dedupe(state: AgentState) -> str | list[Send]:
     return fan_out_analysis_batches(state)
 
 
+def _route_after_output_guard(state: AgentState) -> str:
+    """Regenerate brief once on audit failure, else render and save (Rule 6)."""
+    audit = state.get("output_audit")
+    if audit is None or audit.passes:
+        return "render_and_save_node"
+    if int(state.get("output_audit_retries", 0)) <= config.MAX_OUTPUT_AUDIT_RETRIES:
+        return "write_brief_node"
+    return "render_and_save_node"
+
+
 def build_graph(
     *,
     checkpointer: Any | None = None,
@@ -102,6 +117,8 @@ def build_graph(
         builder.add_node("broaden_node", partial(broaden_node, llm_override=llm_override))
         builder.add_node("analyse_batch", partial(analyse_batch_node, llm_override=llm_override))
         builder.add_node("merge_analysis_node", partial(merge_analysis_node, llm_override=llm_override))
+        builder.add_node("write_brief_node", partial(write_brief_node, llm_override=llm_override))
+        builder.add_node("output_guard_node", partial(output_guard_node, llm_override=llm_override))
     else:
         builder.add_node("input_guard_node", input_guard_node)
         builder.add_node("intake_node", intake_node)
@@ -114,6 +131,10 @@ def build_graph(
         builder.add_node("broaden_node", broaden_node)
         builder.add_node("analyse_batch", analyse_batch_node)
         builder.add_node("merge_analysis_node", merge_analysis_node)
+        builder.add_node("write_brief_node", write_brief_node)
+        builder.add_node("output_guard_node", output_guard_node)
+
+    builder.add_node("render_and_save_node", render_and_save_node)
 
     builder.add_edge(START, "input_guard_node")
     builder.add_conditional_edges(
@@ -150,7 +171,17 @@ def build_graph(
     )
     builder.add_edge("broaden_node", "fetch_node")
     builder.add_edge("analyse_batch", "merge_analysis_node")
-    builder.add_edge("merge_analysis_node", END)
+    builder.add_edge("merge_analysis_node", "write_brief_node")
+    builder.add_edge("write_brief_node", "output_guard_node")
+    builder.add_conditional_edges(
+        "output_guard_node",
+        _route_after_output_guard,
+        {
+            "write_brief_node": "write_brief_node",
+            "render_and_save_node": "render_and_save_node",
+        },
+    )
+    builder.add_edge("render_and_save_node", END)
 
     active_checkpointer = checkpointer if checkpointer is not None else create_checkpointer()
     return builder.compile(checkpointer=active_checkpointer)

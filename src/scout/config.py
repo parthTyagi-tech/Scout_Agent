@@ -78,6 +78,8 @@ MIN_POSTINGS_ENOUGH: int = 30
 # - Low: < 10 relevant postings indicates sparse market evidence.
 CONFIDENCE_HIGH_MIN_POSTINGS: int = 30
 CONFIDENCE_MEDIUM_MIN_POSTINGS: int = 10
+CONFIDENCE_HIGH_MIN_CONSISTENCY: float = 0.70  # >= 70% agreement / low spread required for High
+CONFIDENCE_MIXED_MIN_CONSISTENCY: float = 0.40  # < 40% consistency drops confidence to Low
 
 # Standard full-time calendar multipliers applied deterministically ONLY after
 # the cheap LLM classifies each posting's salary period.
@@ -114,11 +116,13 @@ MIN_SUMMARY_SENTENCES: int = 2
 MAX_SUMMARY_SENTENCES: int = 3
 
 # Analysis dimension settings (Step 6).
-ANALYSIS_DESCRIPTION_MAX_CHARS: int = 1200  # Truncates posting text sensibly per batch
+ANALYSIS_DESCRIPTION_MAX_CHARS: int = 500   # Truncates posting text sensibly per batch
+EXTRACTION_CHUNK_SIZE: int = 12             # Sub-batch size inside analyse_batch to stay under 8k TPM limits
 TOP_EMPLOYERS_LIMIT: int = 10               # Top 5-10 hiring employers reported
 TOP_SKILLS_LIMIT: int = 10                  # Top 10 canonical skills reported
 RECENCY_WINDOW_SHORT_DAYS: int = 7          # 7-day posting recency bucket
 RECENCY_WINDOW_LONG_DAYS: int = 30          # 30-day posting recency bucket
+OUTPUTS_DIR: str = "outputs"                # Directory where per-thread brief.json/md are saved
 
 
 def _load_env_file() -> None:

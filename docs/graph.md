@@ -19,6 +19,9 @@ graph TD;
 	broaden_node(broaden_node)
 	analyse_batch(analyse_batch)
 	merge_analysis_node(merge_analysis_node)
+	write_brief_node(write_brief_node)
+	output_guard_node(output_guard_node)
+	render_and_save_node(render_and_save_node)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> input_guard_node;
 	analyse_batch --> merge_analysis_node;
@@ -35,9 +38,13 @@ graph TD;
 	input_guard_node -. &nbsp;end&nbsp; .-> __end__;
 	input_guard_node -.-> intake_node;
 	intake_node --> check_clarity_node;
+	merge_analysis_node --> write_brief_node;
+	output_guard_node -.-> render_and_save_node;
+	output_guard_node -.-> write_brief_node;
 	plan_node -.-> approve_plan_node;
 	plan_node -.-> fetch_node;
-	merge_analysis_node --> __end__;
+	write_brief_node --> output_guard_node;
+	render_and_save_node --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

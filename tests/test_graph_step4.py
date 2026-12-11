@@ -49,6 +49,9 @@ def _stub_downstream_after_clarity(monkeypatch):
         "scout.graph.dedupe_node",
         lambda state, **_: {"relevant_posting_ids": [str(i) for i in range(config.MIN_POSTINGS_ENOUGH)]},
     )
+    monkeypatch.setattr("scout.graph.write_brief_node", lambda state, **_: {})
+    monkeypatch.setattr("scout.graph.output_guard_node", lambda state, **_: {})
+    monkeypatch.setattr("scout.graph.render_and_save_node", lambda state: {})
 
 
 def test_input_guard_rejects_injection_cleanly() -> None:

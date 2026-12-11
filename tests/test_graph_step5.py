@@ -87,6 +87,9 @@ def _stub_step6_analysis(monkeypatch):
         "scout.graph.merge_analysis_node",
         lambda state, **_: {"postings_analysed": len(state.get("relevant_posting_ids", []))},
     )
+    monkeypatch.setattr("scout.graph.write_brief_node", lambda state, **_: {})
+    monkeypatch.setattr("scout.graph.output_guard_node", lambda state, **_: {})
+    monkeypatch.setattr("scout.graph.render_and_save_node", lambda state: {})
 
 
 def test_normal_fetch_via_bind_tools_meets_threshold_without_broadening() -> None:

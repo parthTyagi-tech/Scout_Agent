@@ -15,6 +15,7 @@ from scout.schemas import (
     AnalysisSummary,
     ConfidenceLevel,
     EmployerFrequency,
+    OutlookSignals,
     Posting,
     PostingExtraction,
     SalaryDecision,
@@ -272,4 +273,121 @@ def compute_analysis_summary(
         recency_sample_size=len(ages_days),
         employers_sample_size=sum(employer_counts.values()),
         skills_sample_size=relevant_count,
+    )
+
+
+def confidence_for(n: int, consistency: float | None = None) -> ConfidenceLevel:
+    """Deterministically compute High/Medium/Low confidence from sample size and consistency."""
+    if n < config.CONFIDENCE_MEDIUM_MIN_POSTINGS:
+        return "Low"
+    if consistency is not None and consistency < config.CONFIDENCE_MIXED_MIN_CONSISTENCY:
+        return "Low"
+    if n >= config.CONFIDENCE_HIGH_MIN_POSTINGS and (
+        consistency is None or consistency >= config.CONFIDENCE_HIGH_MIN_CONSISTENCY
+    ):
+        return "High"
+    return "Medium"
+
+
+_SALARY_STAT_KEYS: frozenset[str] = frozenset(
+    {
+        "salary_stats",
+        "salary_stats.min",
+        "salary_stats.p25",
+        "salary_stats.median",
+        "salary_stats.p75",
+        "salary_stats.max",
+    }
+)
+_SALARY_DISCLOSURE_KEYS: frozenset[str] = frozenset(
+    {"salary_stats.disclosed_count", "salary_stats.disclosure_share_pct"}
+)
+_RECENCY_KEYS: frozenset[str] = frozenset(
+    {
+        "posted_last_7_days_count",
+        "posted_last_7_days_share_pct",
+        "posted_last_30_days_count",
+        "posted_last_30_days_share_pct",
+        "posting_age_median_days",
+        "recency_sample_size",
+    }
+)
+_SKILL_KEYS: frozenset[str] = frozenset({"top_skills", "skills_sample_size"})
+_EMPLOYER_KEYS: frozenset[str] = frozenset({"top_employers", "employers_sample_size"})
+_VOLUME_KEYS: frozenset[str] = frozenset(
+    {
+        "relevant_postings",
+        "total_fetched",
+        "duplicates_removed",
+        "irrelevant_postings",
+        "seniority_counts",
+    }
+)
+
+
+def resolve_metric_evidence(metric_key: str, summary: AnalysisSummary) -> tuple[int, float]:
+    """Return (supporting_postings_n, consistency) for an AnalysisSummary metric_key."""
+    key = metric_key.strip()
+    if key in _SALARY_STAT_KEYS:
+        stats = summary.salary_stats
+        n = stats.sample_count
+        if n == 0 or stats.median is None or stats.median <= 0:
+            return n, 0.0
+        if stats.p25 is not None and stats.p75 is not None:
+            iqr_ratio = (stats.p75 - stats.p25) / stats.median
+            consistency = max(0.0, min(1.0, 1.0 - iqr_ratio))
+            return n, round(consistency, 3)
+        return n, 0.5
+
+    if key in _SALARY_DISCLOSURE_KEYS:
+        n = summary.salary_stats.disclosed_count
+        if n == 0:
+            return 0, 0.0
+        consistency = round(summary.salary_stats.disclosure_share_pct / 100.0, 3)
+        return n, consistency
+
+    if key in _RECENCY_KEYS:
+        n = summary.recency_sample_size
+        consistency = round(summary.posted_last_30_days_share_pct / 100.0, 3) if n > 0 else 0.0
+        return n, consistency
+
+    if key in _SKILL_KEYS:
+        n = summary.skills_sample_size
+        top_share = (summary.top_skills[0].share_pct / 100.0) if summary.top_skills else 0.0
+        return n, round(top_share, 3)
+
+    if key in _EMPLOYER_KEYS:
+        n = summary.employers_sample_size
+        ratio = (n / summary.relevant_postings) if summary.relevant_postings > 0 else 0.0
+        return n, round(min(1.0, ratio), 3)
+
+    if key in _VOLUME_KEYS:
+        n = summary.relevant_postings
+        total = summary.relevant_postings + summary.irrelevant_postings
+        ratio = (n / total) if total > 0 else 0.0
+        return n, round(ratio, 3)
+
+    return summary.relevant_postings, 0.5
+
+
+def compute_outlook_signals(summary: AnalysisSummary) -> OutlookSignals:
+    """Compute demand-side hiring outlook proxy signals from AnalysisSummary."""
+    relevant = summary.relevant_postings
+    top_3_sum = sum(emp.count for emp in summary.top_employers[:3])
+    concentration = round((top_3_sum / relevant) * 100.0, 1) if relevant > 0 else 0.0
+    top_skill_share = summary.top_skills[0].share_pct if summary.top_skills else 0.0
+
+    return OutlookSignals(
+        posting_volume=relevant,
+        employer_concentration_pct=concentration,
+        distinct_top_employers_count=len(summary.top_employers),
+        recent_7d_share_pct=summary.posted_last_7_days_share_pct,
+        recent_30d_share_pct=summary.posted_last_30_days_share_pct,
+        pay_disclosure_share_pct=summary.salary_stats.disclosure_share_pct,
+        skill_breadth_count=len(summary.top_skills),
+        top_skill_share_pct=top_skill_share,
+        proxy_caveat=(
+            "Demand-side postings only; no candidate-supply or application-rate data is "
+            "available from Adzuna, so hiring outlook is a demand-side proxy."
+        ),
     )
