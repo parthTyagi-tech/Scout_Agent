@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -10,6 +11,8 @@ from langgraph.types import Send
 
 from scout import config
 from scout.analysis.metrics import compute_analysis_summary
+from scout.cache import save_run_cache
+from scout.llm import get_fallback_llm, get_usage_tracker
 from scout.nodes.common import (
     CallCapExceededError,
     LLMAuthError,
@@ -18,6 +21,7 @@ from scout.nodes.common import (
 )
 from scout.schemas import (
     BatchAnalysis,
+    FallbackEvent,
     Posting,
     PostingExtraction,
     SalaryDecision,
@@ -28,19 +32,33 @@ from scout.state import AgentState, BatchSliceState
 
 
 def fan_out_analysis_batches(state: AgentState) -> list[Send]:
-    """Split postings into parallel Send branches (> 200) or one branch (<= 200)."""
+    """Split pre-filtered candidate postings into Send branches (> 200) or one branch."""
     postings = list(state.get("postings", []))
+    prefilter_irrelevant = set(state.get("prefilter_irrelevant_ids") or [])
+    relevant_ids = state.get("relevant_posting_ids")
+
+    # Strict stage isolation: postings rejected in fetch_prefilter NEVER enter extraction.
+    if state.get("prefilter_irrelevant_ids") is not None:
+        candidates = [p for p in postings if p.id not in prefilter_irrelevant]
+    elif relevant_ids is not None:
+        allowed = set(relevant_ids)
+        candidates = [p for p in postings if p.id in allowed]
+    else:
+        candidates = postings
+
     target_role = state.get("role") or state.get("raw_request", "")
     target_location = state.get("location") or ""
     target_seniority = state.get("seniority")
 
-    if len(postings) > config.BATCH_THRESHOLD:
+    if not candidates:
+        batches: list[list[Posting]] = [[]]
+    elif len(candidates) > config.BATCH_THRESHOLD:
         batches = [
-            postings[idx : idx + config.BATCH_SIZE]
-            for idx in range(0, len(postings), config.BATCH_SIZE)
+            candidates[idx : idx + config.BATCH_SIZE]
+            for idx in range(0, len(candidates), config.BATCH_SIZE)
         ]
     else:
-        batches = [postings]
+        batches = [candidates]
 
     return [
         Send(
@@ -56,12 +74,31 @@ def fan_out_analysis_batches(state: AgentState) -> list[Send]:
     ]
 
 
+def _serialize_extraction_items(sub_batch: list[Posting]) -> str:
+    """Serialize a compact list of postings wrapped in untrusted-data delimiters."""
+    compact_items = [
+        {
+            "posting_id": p.id,
+            "title": p.title,
+            "company": p.company,
+            "location": p.location,
+            "salary_min": p.salary_min,
+            "salary_max": p.salary_max,
+            "salary_is_predicted": p.salary_is_predicted,
+            "description": p.description[: config.ANALYSIS_DESCRIPTION_MAX_CHARS],
+        }
+        for p in sub_batch
+    ]
+    return wrap_untrusted_text("analysis_batch", json.dumps(compact_items))
+
+
 def analyse_batch_node(
     slice_state: BatchSliceState,
     *,
     llm_override: BaseChatModel | None = None,
+    fallback_llm_override: BaseChatModel | None = None,
 ) -> dict:
-    """Extract per-posting structured attributes for one parallel batch slice."""
+    """Extract per-posting attributes with smaller-chunk and fallback retries for missing IDs."""
     batch_postings = list(slice_state.get("batch_postings", []))
     if not batch_postings:
         return {"batch_results": []}
@@ -85,43 +122,95 @@ def analyse_batch_node(
         "- Do NOT compute counts, medians, or percentages."
     )
 
-    all_extractions: list[PostingExtraction] = []
+    extracted_by_id: dict[str, PostingExtraction] = {}
+    cap_reached = False
     chunk_size = max(1, config.EXTRACTION_CHUNK_SIZE)
     for start in range(0, len(batch_postings), chunk_size):
         sub_batch = batch_postings[start : start + chunk_size]
-        compact_items = [
-            {
-                "posting_id": p.id,
-                "title": p.title,
-                "company": p.company,
-                "location": p.location,
-                "salary_min": p.salary_min,
-                "salary_max": p.salary_max,
-                "salary_is_predicted": p.salary_is_predicted,
-                "description": p.description[: config.ANALYSIS_DESCRIPTION_MAX_CHARS],
-            }
-            for p in sub_batch
-        ]
-        payload_text = wrap_untrusted_text("analysis_batch", json.dumps(compact_items))
+        payload_text = _serialize_extraction_items(sub_batch)
         try:
             batch_output = invoke_structured_with_fallback(
                 BatchAnalysis,
                 [SystemMessage(content=system_prompt), HumanMessage(content=payload_text)],
                 use_main_model=False,
                 llm_override=llm_override,
+                fallback_llm_override=fallback_llm_override,
             )
             valid_ids = {p.id for p in sub_batch}
-            all_extractions.extend(
-                ext for ext in batch_output.extractions if ext.posting_id in valid_ids
-            )
+            for ext in batch_output.extractions:
+                if ext.posting_id in valid_ids:
+                    extracted_by_id[ext.posting_id] = ext
         except LLMAuthError:
             raise
-        except (CallCapExceededError, RuntimeError):
-            # Stop remaining sub-batches gracefully on cap or total LLM failure;
-            # merge_analysis_node records any unanalysed posting shortfall.
+        except CallCapExceededError:
+            cap_reached = True
             break
+        except RuntimeError:
+            # Continue processing remaining chunks, then retry failed postings in smaller chunks.
+            continue
 
-    return {"batch_results": all_extractions}
+    # Retry pass for omitted or failed posting IDs in smaller chunks, then fallback (F1).
+    missing_postings = [p for p in batch_postings if p.id not in extracted_by_id]
+    if missing_postings and not cap_reached:
+        retry_size = max(1, config.EXTRACTION_RETRY_CHUNK_SIZE)
+        for start in range(0, len(missing_postings), retry_size):
+            sub_batch = missing_postings[start : start + retry_size]
+            missing_ids_list = [p.id for p in sub_batch]
+            retry_prompt = (
+                f"{system_prompt}\n"
+                f"CRITICAL RETRY: You previously missed posting_id(s) {missing_ids_list}. "
+                "Return one PostingExtraction for EVERY listed posting_id."
+            )
+            payload_text = _serialize_extraction_items(sub_batch)
+            try:
+                retry_output = invoke_structured_with_fallback(
+                    BatchAnalysis,
+                    [SystemMessage(content=retry_prompt), HumanMessage(content=payload_text)],
+                    use_main_model=False,
+                    llm_override=llm_override,
+                    fallback_llm_override=fallback_llm_override,
+                )
+                valid_ids = set(missing_ids_list)
+                for ext in retry_output.extractions:
+                    if ext.posting_id in valid_ids:
+                        extracted_by_id[ext.posting_id] = ext
+            except LLMAuthError:
+                raise
+            except CallCapExceededError:
+                cap_reached = True
+                break
+            except RuntimeError:
+                continue
+
+        still_missing = [p for p in missing_postings if p.id not in extracted_by_id]
+        if still_missing and not cap_reached and (llm_override is None or fallback_llm_override is not None):
+            fallback_model = fallback_llm_override or get_fallback_llm()
+            for start in range(0, len(still_missing), retry_size):
+                sub_batch = still_missing[start : start + retry_size]
+                sub_ids = [p.id for p in sub_batch]
+                rescue_prompt = (
+                    f"{system_prompt}\n"
+                    f"FINAL FALLBACK EXTRACTION: Return one PostingExtraction for each of {sub_ids}."
+                )
+                payload_text = _serialize_extraction_items(sub_batch)
+                try:
+                    rescue_output = invoke_structured_with_fallback(
+                        BatchAnalysis,
+                        [SystemMessage(content=rescue_prompt), HumanMessage(content=payload_text)],
+                        use_main_model=False,
+                        llm_override=fallback_model,
+                        fallback_llm_override=fallback_model,
+                    )
+                    valid_ids = set(sub_ids)
+                    for ext in rescue_output.extractions:
+                        if ext.posting_id in valid_ids:
+                            extracted_by_id[ext.posting_id] = ext
+                except LLMAuthError:
+                    raise
+                except (CallCapExceededError, RuntimeError):
+                    break
+
+    return {"batch_results": list(extracted_by_id.values())}
 
 
 def _classify_salary_batches(
@@ -221,14 +310,26 @@ def merge_analysis_node(
     *,
     llm_override: BaseChatModel | None = None,
 ) -> dict:
-    """Merge parallel batch extractions, normalise salaries/skills, and compute metrics."""
+    """Merge parallel batch extractions, isolate stages, reconcile counts, and save run cache."""
+    run_timestamp = state.get("run_timestamp") or datetime.now(timezone.utc)
+    if run_timestamp.tzinfo is None:
+        run_timestamp = run_timestamp.replace(tzinfo=timezone.utc)
+
     postings = list(state.get("postings", []))
+    prefilter_irrelevant = list(state.get("prefilter_irrelevant_ids") or [])
+    prefilter_irr_set = set(prefilter_irrelevant)
     extractions = list(state.get("batch_results", []))
     extractions_by_id = {ext.posting_id: ext for ext in extractions}
 
+    # Strict stage isolation: exclude fetch_prefilter rejects from extraction outcomes (A4).
+    postings_sent_to_extraction = [p for p in postings if p.id not in prefilter_irr_set]
+    extraction_failed_ids = [
+        p.id for p in postings_sent_to_extraction if p.id not in extractions_by_id
+    ]
+
     relevant_postings: list[Posting] = []
     relevant_extractions: list[PostingExtraction] = []
-    for posting in postings:
+    for posting in postings_sent_to_extraction:
         ext = extractions_by_id.get(posting.id)
         if ext is not None and ext.is_relevant:
             relevant_postings.append(posting)
@@ -247,10 +348,11 @@ def merge_analysis_node(
         if not p.salary_is_predicted and (p.salary_min is not None or p.salary_max is not None)
     ]
     warnings = list(state.get("warnings", []))
-    if postings and len(extractions_by_id) < len(postings):
+    if extraction_failed_ids:
         warnings.append(
-            f"Partial batch analysis: extracted {len(extractions_by_id)} of {len(postings)} postings "
-            "(LLM call cap or extraction error)."
+            f"Extraction failed for {len(extraction_failed_ids)} of "
+            f"{len(postings_sent_to_extraction)} candidate posting(s) after retries; "
+            "tracked separately as extraction_failed (never counted as irrelevant)."
         )
 
     try:
@@ -277,8 +379,11 @@ def merge_analysis_node(
         canonical_map = {}
         warnings.append(f"Skill canonicalisation degraded gracefully ({type(exc).__name__}).")
 
-    total_fetched = int(state.get("raw_posting_count", len(postings)))
     duplicates_removed = int(state.get("duplicates_removed", 0))
+    total_fetched = int(
+        state.get("raw_posting_count")
+        or (len(postings) + duplicates_removed)
+    )
 
     summary = compute_analysis_summary(
         postings=postings,
@@ -288,7 +393,17 @@ def merge_analysis_node(
         target_currency=target_currency,
         total_fetched=total_fetched,
         duplicates_removed=duplicates_removed,
+        reference_time=run_timestamp,
+        prefilter_irrelevant_ids=prefilter_irrelevant,
+        market_counts_by_query=state.get("market_counts_by_query"),
+        market_total_openings=state.get("market_total_openings"),
     )
+
+    if summary.pipeline_counts is not None and not summary.pipeline_counts.reconciled_ok:
+        warnings.append(
+            f"Pipeline count reconciliation mismatch: {summary.pipeline_counts.mismatch_detail}. "
+            "Overall confidence capped at Low."
+        )
 
     assumptions = list(state.get("assumptions", []))
     if summary.salary_stats.sample_count > 0:
@@ -308,11 +423,35 @@ def merge_analysis_node(
     if summary.salary_stats.note:
         assumptions.append(summary.salary_stats.note)
 
+    fallback_events = [
+        FallbackEvent(**ev) for ev in get_usage_tracker().fallback_events()
+    ]
+    deduped_warnings = list(dict.fromkeys(warnings))
+
+    cache_key = str(state.get("thread_id") or "latest")
+    if postings or state.get("raw_adzuna_responses"):
+        try:
+            cache_snapshot = {
+                **state,
+                "run_timestamp": run_timestamp,
+                "extraction_failed_ids": extraction_failed_ids,
+                "salary_decisions": salary_decisions,
+                "skill_canonical_map": canonical_map,
+                "assumptions": assumptions,
+                "warnings": deduped_warnings,
+            }
+            save_run_cache(cache_key, cache_snapshot)
+        except OSError:
+            pass
+
     return {
+        "run_timestamp": run_timestamp,
+        "extraction_failed_ids": extraction_failed_ids,
         "salary_decisions": salary_decisions,
         "skill_canonical_map": canonical_map,
         "analysis_summary": summary,
         "postings_analysed": summary.relevant_postings,
+        "fallback_events": fallback_events,
         "assumptions": assumptions,
-        "warnings": list(dict.fromkeys(warnings)),
+        "warnings": deduped_warnings,
     }

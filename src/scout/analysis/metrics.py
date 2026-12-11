@@ -16,6 +16,7 @@ from scout.schemas import (
     ConfidenceLevel,
     EmployerFrequency,
     OutlookSignals,
+    PipelineCounts,
     Posting,
     PostingExtraction,
     SalaryDecision,
@@ -189,8 +190,11 @@ def compute_analysis_summary(
     total_fetched: int,
     duplicates_removed: int,
     reference_time: datetime | None = None,
+    prefilter_irrelevant_ids: list[str] | None = None,
+    market_counts_by_query: dict[str, int] | None = None,
+    market_total_openings: int | None = None,
 ) -> AnalysisSummary:
-    """Compute all three market dimensions deterministically from structured data."""
+    """Compute all three market dimensions and disjoint pipeline counts deterministically."""
     now_utc = reference_time or datetime.now(timezone.utc)
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
@@ -199,19 +203,38 @@ def compute_analysis_summary(
     for ext in extractions:
         extraction_by_id[ext.posting_id] = ext
 
+    # Enforce strict stage isolation: any posting judged irrelevant at fetch_prefilter
+    # NEVER enters extraction counts, even if extractions contain a duplicate/stale ID (A4).
+    prefilter_irr_set = set(prefilter_irrelevant_ids or [])
     relevant_postings: list[Posting] = []
     relevant_extractions: list[PostingExtraction] = []
-    irrelevant_count = 0
+    extraction_failed_count = 0
+    extraction_irrelevant_count = 0
+    sent_to_extraction_count = 0
 
     for posting in postings:
+        if posting.id in prefilter_irr_set:
+            continue
+        sent_to_extraction_count += 1
         ext = extraction_by_id.get(posting.id)
-        if ext is not None and ext.is_relevant:
+        if ext is None:
+            extraction_failed_count += 1
+        elif ext.is_relevant:
             relevant_postings.append(posting)
             relevant_extractions.append(ext)
         else:
-            irrelevant_count += 1
+            extraction_irrelevant_count += 1
 
     relevant_count = len(relevant_postings)
+    pipeline_counts = PipelineCounts(
+        raw_fetched=total_fetched,
+        duplicates_removed=duplicates_removed,
+        fetch_prefilter_irrelevant=len(prefilter_irr_set),
+        sent_to_extraction=sent_to_extraction_count,
+        extraction_failed=extraction_failed_count,
+        extraction_irrelevant=extraction_irrelevant_count,
+        relevant_analysed=relevant_count,
+    )
 
     # Dimension 1: Demand & volume (recency + top hiring employers).
     ages_days: list[float] = []
@@ -255,12 +278,30 @@ def compute_analysis_summary(
     top_skills = compute_skill_frequencies(relevant_extractions, canonical_map)
     seniority_counter: Counter[str] = Counter(ext.seniority_guess for ext in relevant_extractions)
 
+    confidence = determine_confidence(relevant_count)
+    if not pipeline_counts.reconciled_ok:
+        confidence = "Low"
+    elif extraction_failed_count > 0 and confidence == "High":
+        confidence = "Medium"
+
+    sampled_count = len(postings)
+    sampled_rel_share = (
+        round((relevant_count / sampled_count) * 100.0, 1) if sampled_count > 0 else 0.0
+    )
+    counts_by_query = dict(market_counts_by_query or {})
+    headline_label = (
+        "postings matching this search, as reported by Adzuna "
+        "(not filtered for relevance, not de-duplicated across title variants)"
+        if market_total_openings is not None
+        else ""
+    )
+
     return AnalysisSummary(
         total_fetched=total_fetched,
         duplicates_removed=duplicates_removed,
         relevant_postings=relevant_count,
-        irrelevant_postings=irrelevant_count,
-        confidence_level=determine_confidence(relevant_count),
+        irrelevant_postings=pipeline_counts.total_irrelevant,
+        confidence_level=confidence,
         salary_stats=salary_stats,
         top_skills=top_skills,
         top_employers=top_employers,
@@ -273,6 +314,12 @@ def compute_analysis_summary(
         recency_sample_size=len(ages_days),
         employers_sample_size=sum(employer_counts.values()),
         skills_sample_size=relevant_count,
+        run_timestamp=now_utc,
+        market_counts_by_query=counts_by_query,
+        market_total_openings=market_total_openings,
+        market_headline_label=headline_label,
+        sampled_relevant_share_pct=sampled_rel_share,
+        pipeline_counts=pipeline_counts,
     )
 
 

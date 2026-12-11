@@ -103,26 +103,34 @@ ADZUNA_RETRY_MAX_WAIT_SECONDS: int = 16
 ENABLE_PLAN_APPROVAL_PAUSE: bool = False  # Default OFF for CLI/tests; UI enables Pause 2 explicitly
 MAX_TOOL_CALLS_PER_FETCH: int = 2         # Max tool calls per fetch attempt (50 results/call)
 MAX_TOOL_CALLS_PER_RUN: int = 6           # Hard cap across initial fetch + max 2 broaden retries
+MAX_ADZUNA_CALLS_PER_RUN: int = 6         # Hard cap on Adzuna HTTP requests per run (initial + retries)
 RELEVANCE_CHECK_BATCH_SIZE: int = 25      # Postings screened per cheap-LLM relevance call
 POSTING_SNIPPET_MAX_CHARS: int = 400      # Description snippet length passed to relevance filter
 
-# LLM reliability and cost-guard caps.
-LLM_MAX_STRUCTURED_RETRIES: int = 2   # Retries before falling back to FALLBACK_LLM_MODEL
-MAX_OUTPUT_AUDIT_RETRIES: int = 1     # Output guard regenerates brief at most once
-MAX_LLM_CALLS_PER_RUN: int = 80       # Hard per-run cap to prevent runaway API spend
+# LLM reliability and per-tier cost-guard caps (Amendment B9).
+LLM_MAX_STRUCTURED_RETRIES: int = 2       # Retries before falling back to FALLBACK_LLM_MODEL
+MAX_OUTPUT_AUDIT_RETRIES: int = 1         # Output guard regenerates brief at most once
+MAX_CHEAP_LLM_CALLS_PER_RUN: int = 60     # Guardrail for intake, clarity, extraction, canonicalisation, guards
+MAX_MAIN_LLM_CALLS_PER_RUN: int = 5       # Guardrail for final brief generation + at most 1 audit regeneration
+MAX_FALLBACK_LLM_CALLS_PER_RUN: int = 15  # Guardrail for fallback rescues across malformed/rate-limit retries
+MAX_LLM_CALLS_PER_RUN: int = (            # Global sum of per-tier LLM caps per run
+    MAX_CHEAP_LLM_CALLS_PER_RUN + MAX_MAIN_LLM_CALLS_PER_RUN + MAX_FALLBACK_LLM_CALLS_PER_RUN
+)
 
 # Assessment brief formatting bounds (MarketBrief.summary must be 2-3 sentences).
 MIN_SUMMARY_SENTENCES: int = 2
 MAX_SUMMARY_SENTENCES: int = 3
 
-# Analysis dimension settings (Step 6).
+# Analysis dimension settings (Step 6 & Fix Plan SP1).
 ANALYSIS_DESCRIPTION_MAX_CHARS: int = 500   # Truncates posting text sensibly per batch
-EXTRACTION_CHUNK_SIZE: int = 12             # Sub-batch size inside analyse_batch to stay under 8k TPM limits
+EXTRACTION_CHUNK_SIZE: int = 10             # Smaller chunk (10) reduces free-tier TPM/truncated JSON failures
+EXTRACTION_RETRY_CHUNK_SIZE: int = 4        # Finer chunk size when retrying missing extraction IDs
 TOP_EMPLOYERS_LIMIT: int = 10               # Top 5-10 hiring employers reported
 TOP_SKILLS_LIMIT: int = 10                  # Top 10 canonical skills reported
 RECENCY_WINDOW_SHORT_DAYS: int = 7          # 7-day posting recency bucket
 RECENCY_WINDOW_LONG_DAYS: int = 30          # 30-day posting recency bucket
 OUTPUTS_DIR: str = "outputs"                # Directory where per-thread brief.json/md are saved
+RUN_CACHE_DIR: str = "run_cache"            # Local cache dir for zero-call analysis/brief replays
 
 
 def _load_env_file() -> None:

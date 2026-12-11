@@ -26,3 +26,6 @@ Joveo_Talent_Agent_Assessment.pdf
 
 # Generated brief outputs (curated examples live in samples/)
 outputs/
+
+# Local run cache (git-ignored to preserve zero-cost replays without bloating repo)
+run_cache/

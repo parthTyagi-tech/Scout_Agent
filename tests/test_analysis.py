@@ -334,7 +334,8 @@ def test_send_single_batch_for_under_200_postings() -> None:
             config={"configurable": {"thread_id": "step6-single-batch"}},
         )
 
-    assert fake_llm.batch_sizes == [12]
+    assert sum(fake_llm.batch_sizes) == 12
+    assert all(sz <= config.EXTRACTION_CHUNK_SIZE for sz in fake_llm.batch_sizes)
     assert len(res["batch_results"]) == 12
     assert res["analysis_summary"].relevant_postings == 12
 
@@ -368,4 +369,4 @@ def test_send_parallel_batches_for_255_postings_and_merge_totals() -> None:
     assert top_skills["PostgreSQL"].share_pct == 100.0
 
     print("\n=== 255-Posting AnalysisSummary ===")
-    print(json.dumps(summary.model_dump(), indent=2))
+    print(json.dumps(summary.model_dump(mode="json"), indent=2))

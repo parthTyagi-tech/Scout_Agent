@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, ToolMessage
 
 from scout import config
-from scout.llm import get_cheap_llm, get_fallback_llm
-from scout.nodes.common import LLMAuthError, invoke_structured_with_fallback, wrap_untrusted_text
+from scout.llm import get_cheap_llm, get_fallback_llm, get_usage_tracker
+from scout.nodes.common import (
+    CallCapExceededError,
+    LLMAuthError,
+    classify_exception_reason,
+    enforce_llm_tier_cap,
+    extract_http_status_code,
+    invoke_structured_with_fallback,
+    wrap_untrusted_text,
+)
 from scout.schemas import (
     BroadenDecision,
     Posting,
@@ -18,16 +27,12 @@ from scout.schemas import (
     SearchPlan,
 )
 from scout.state import AgentState
-from scout.tools import dedupe, search_jobs
+from scout.tools import dedupe, dedupe_with_duplicates, search_jobs
 
 
 def _is_auth_error(exc: Exception) -> bool:
     """Detect HTTP 401/403 authentication errors without retrying."""
-    status = getattr(exc, "status_code", None)
-    if status in (401, 403):
-        return True
-    response = getattr(exc, "response", None)
-    return response is not None and getattr(response, "status_code", None) in (401, 403)
+    return extract_http_status_code(exc) in (401, 403)
 
 
 def _invoke_bound_tools(
@@ -35,7 +40,8 @@ def _invoke_bound_tools(
     *,
     llm_override: BaseChatModel | None = None,
 ) -> Any:
-    """Invoke cheap LLM bound to search_jobs, with fallback on non-auth errors."""
+    """Invoke cheap LLM bound to search_jobs, with tier-cap enforcement and fallback."""
+    enforce_llm_tier_cap("cheap")
     primary = llm_override or get_cheap_llm()
     bound = primary.bind_tools([search_jobs])
     try:
@@ -47,6 +53,14 @@ def _invoke_bound_tools(
             ) from exc
         if llm_override is not None:
             raise
+        reason_code, exc_type, status_code = classify_exception_reason(exc)
+        get_usage_tracker().record_fallback_event(
+            schema_or_node="fetch_node_tool_call",
+            exception_type=exc_type,
+            status_code=status_code,
+            reason_code=reason_code,
+        )
+        enforce_llm_tier_cap("fallback")
         fallback_bound = get_fallback_llm().bind_tools([search_jobs])
         return fallback_bound.invoke(messages)
 
@@ -57,19 +71,25 @@ def fetch_node(
     llm_override: BaseChatModel | None = None,
 ) -> dict:
     """Use LLM tool calling (model.bind_tools) to fetch Adzuna postings per SearchPlan."""
+    run_timestamp = state.get("run_timestamp") or datetime.now(timezone.utc)
     search_plan = state.get("search_plan")
     if search_plan is None:
         warnings = list(state.get("warnings", []))
         warnings.append("Missing search_plan in fetch_node; skipped fetching.")
-        return {"warnings": warnings}
+        return {"warnings": warnings, "run_timestamp": run_timestamp}
 
-    existing_postings = list(state.get("postings", []))
-    collected_postings = list(existing_postings)
-    raw_posting_count = int(state.get("raw_posting_count", 0))
+    all_fetched_postings = list(
+        state.get("all_fetched_postings") or state.get("postings") or []
+    )
+    raw_posting_count = int(state.get("raw_posting_count", len(all_fetched_postings)))
     total_tool_calls = int(state.get("tool_calls_made", 0))
     fetch_errors = list(state.get("fetch_errors", []))
     assumptions = list(state.get("assumptions", []))
+    market_counts_by_query = dict(state.get("market_counts_by_query") or {})
+    raw_adzuna_responses = list(state.get("raw_adzuna_responses") or [])
+    max_adzuna_cap = min(config.MAX_TOOL_CALLS_PER_RUN, config.MAX_ADZUNA_CALLS_PER_RUN)
 
+    deduped_initial, _ = dedupe(all_fetched_postings)
     plan_payload = wrap_untrusted_text(
         "search_plan",
         json.dumps(
@@ -80,7 +100,7 @@ def fetch_node(
                 "date_range_days": search_plan.date_range_days,
                 "target_postings": search_plan.target_postings,
                 "keywords_to_exclude": search_plan.keywords_to_exclude,
-                "already_collected": len(collected_postings),
+                "already_collected": len(deduped_initial),
             }
         ),
     )
@@ -105,12 +125,15 @@ def fetch_node(
     tool_cap_hit = False
     while (
         calls_this_fetch < config.MAX_TOOL_CALLS_PER_FETCH
-        and total_tool_calls < config.MAX_TOOL_CALLS_PER_RUN
+        and total_tool_calls < max_adzuna_cap
     ):
         try:
             ai_msg = _invoke_bound_tools(messages, llm_override=llm_override)
         except LLMAuthError:
             raise
+        except CallCapExceededError as exc:
+            fetch_errors.append(str(exc))
+            break
         except Exception as exc:
             fetch_errors.append(
                 f"Tool-calling model error during fetch: {type(exc).__name__}."
@@ -123,7 +146,7 @@ def fetch_node(
             break
 
         for tc in tool_calls:
-            if total_tool_calls >= config.MAX_TOOL_CALLS_PER_RUN:
+            if total_tool_calls >= max_adzuna_cap:
                 tool_cap_hit = True
                 break
             if calls_this_fetch >= config.MAX_TOOL_CALLS_PER_FETCH:
@@ -177,13 +200,40 @@ def fetch_node(
                 except Exception:
                     continue
 
+            query_key = str(
+                tool_result.get("query")
+                or raw_args.get("what")
+                or (search_plan.title_variants[0] if search_plan.title_variants else "")
+            ).strip()
+            raw_total = int(tool_result.get("total_count") or 0)
+            if query_key and (tool_result.get("error") is None or raw_total > 0):
+                # Never add counts across title variants; keep each query separate (Amendment A1).
+                market_counts_by_query[query_key] = max(
+                    market_counts_by_query.get(query_key, 0),
+                    raw_total,
+                )
+
+            raw_adzuna_responses.append(
+                {
+                    "query": query_key,
+                    "where": str(tool_result.get("where") or raw_args.get("where") or ""),
+                    "country": str(tool_result.get("country") or raw_args.get("country") or ""),
+                    "page": int(tool_result.get("page") or raw_args.get("page") or 1),
+                    "total_count": raw_total,
+                    "returned_count": len(batch_valid),
+                    "error": tool_result.get("error"),
+                    "fetched_at": tool_result.get("fetched_at") or run_timestamp.isoformat(),
+                    "postings": raw_items,
+                }
+            )
+
             raw_posting_count += len(batch_valid)
-            collected_postings.extend(batch_valid)
-            deduped_now, _ = dedupe(collected_postings)
+            all_fetched_postings.extend(batch_valid)
+            deduped_now, _ = dedupe(all_fetched_postings)
 
             compact_summary = {
                 "fetched_on_call": len(batch_valid),
-                "total_available": tool_result.get("total_count", 0),
+                "total_available": raw_total,
                 "unique_collected_so_far": len(deduped_now),
                 "target_postings": search_plan.target_postings,
                 "error": tool_result.get("error"),
@@ -199,19 +249,32 @@ def fetch_node(
             if len(deduped_now) >= search_plan.target_postings:
                 break
 
-        deduped_after_turn, _ = dedupe(collected_postings)
+        deduped_after_turn, _ = dedupe(all_fetched_postings)
         if len(deduped_after_turn) >= search_plan.target_postings:
             break
 
+    primary_variant = search_plan.title_variants[0].strip() if search_plan.title_variants else ""
+    market_total_openings: int | None = None
+    if primary_variant and primary_variant in market_counts_by_query:
+        market_total_openings = market_counts_by_query[primary_variant]
+    elif market_counts_by_query:
+        first_key = next(iter(market_counts_by_query))
+        market_total_openings = market_counts_by_query[first_key]
+
     warnings = list(state.get("warnings", []))
-    if total_tool_calls >= config.MAX_TOOL_CALLS_PER_RUN and (tool_cap_hit or calls_this_fetch == 0):
-        cap_msg = f"Per-run tool call cap ({config.MAX_TOOL_CALLS_PER_RUN}) reached; stopped further Adzuna queries."
+    if total_tool_calls >= max_adzuna_cap and (tool_cap_hit or calls_this_fetch == 0):
+        cap_msg = f"Per-run Adzuna API call cap ({max_adzuna_cap}) reached; stopped further Adzuna queries."
         if cap_msg not in warnings:
             warnings.append(cap_msg)
 
     return {
-        "postings": collected_postings,
+        "run_timestamp": run_timestamp,
+        "all_fetched_postings": all_fetched_postings,
+        "postings": all_fetched_postings,
         "raw_posting_count": raw_posting_count,
+        "market_counts_by_query": market_counts_by_query,
+        "market_total_openings": market_total_openings,
+        "raw_adzuna_responses": raw_adzuna_responses,
         "tool_calls_made": total_tool_calls,
         "fetch_errors": fetch_errors,
         "assumptions": assumptions,
@@ -224,17 +287,28 @@ def dedupe_node(
     *,
     llm_override: BaseChatModel | None = None,
 ) -> dict:
-    """Deduplicate postings and judge relevance via cheap LLM over title and snippet."""
-    postings = list(state.get("postings", []))
-    unique_postings, removed_now = dedupe(postings)
-    raw_count = int(state.get("raw_posting_count", len(postings)))
-    total_removed = max(0, raw_count - len(unique_postings)) if raw_count >= len(unique_postings) else removed_now
+    """Deduplicate postings and assign fetch-prefilter terminal statuses cleanly."""
+    all_fetched = list(state.get("all_fetched_postings") or state.get("postings") or [])
+    unique_postings, duplicate_postings = dedupe_with_duplicates(all_fetched)
+    raw_count = int(state.get("raw_posting_count", len(all_fetched)))
+    if state.get("all_fetched_postings") is not None:
+        total_removed = len(duplicate_postings)
+    else:
+        total_removed = (
+            max(0, raw_count - len(unique_postings))
+            if raw_count >= len(unique_postings)
+            else len(duplicate_postings)
+        )
 
     role = state.get("role") or state.get("raw_request", "")
     location = state.get("location") or ""
     seniority = state.get("seniority")
 
     relevant_ids: list[str] = []
+    prefilter_irrelevant_ids: list[str] = []
+    prefilter_reasons: dict[str, str] = {}
+    warnings = list(state.get("warnings", []))
+
     if unique_postings:
         batch_size = config.RELEVANCE_CHECK_BATCH_SIZE
         for start in range(0, len(unique_postings), batch_size):
@@ -263,19 +337,42 @@ def dedupe_node(
                 "- Set is_relevant=false for unrelated professions (e.g. truck driver, chef, nurse for a "
                 "software/data role) or completely wrong domain."
             )
-            batch_result = invoke_structured_with_fallback(
-                RelevanceBatch,
-                [SystemMessage(content=system_prompt), HumanMessage(content=chunk_text)],
-                use_main_model=False,
-                llm_override=llm_override,
-            )
-            chunk_id_set = {p.id for p in chunk}
-            for dec in batch_result.decisions:
-                if dec.posting_id in chunk_id_set and dec.is_relevant:
-                    relevant_ids.append(dec.posting_id)
+            decisions_by_id: dict[str, tuple[bool, str]] = {}
+            try:
+                batch_result = invoke_structured_with_fallback(
+                    RelevanceBatch,
+                    [SystemMessage(content=system_prompt), HumanMessage(content=chunk_text)],
+                    use_main_model=False,
+                    llm_override=llm_override,
+                    warnings_out=warnings,
+                )
+                chunk_id_set = {p.id for p in chunk}
+                for dec in batch_result.decisions:
+                    if dec.posting_id in chunk_id_set:
+                        decisions_by_id[dec.posting_id] = (dec.is_relevant, dec.reason)
+            except LLMAuthError:
+                raise
+            except (CallCapExceededError, RuntimeError) as exc:
+                warnings.append(
+                    f"Fetch pre-filter encountered {type(exc).__name__}; forwarding chunk to extraction."
+                )
+
+            for p in chunk:
+                if p.id in decisions_by_id:
+                    is_rel, reason = decisions_by_id[p.id]
+                    prefilter_reasons[p.id] = reason
+                    if is_rel:
+                        relevant_ids.append(p.id)
+                    else:
+                        prefilter_irrelevant_ids.append(p.id)
+                else:
+                    # Never silently drop an unjudged posting; defer to per-posting extraction.
+                    relevant_ids.append(p.id)
+                    prefilter_reasons[p.id] = (
+                        "Deferred to extraction after missing fetch pre-filter decision."
+                    )
 
     retry_count = int(state.get("retry_count", 0))
-    warnings = list(state.get("warnings", []))
     fetch_errors = list(state.get("fetch_errors", []))
 
     if len(relevant_ids) < config.MIN_POSTINGS_ENOUGH and retry_count >= config.MAX_BROADEN_RETRIES:
@@ -293,8 +390,12 @@ def dedupe_node(
 
     return {
         "postings": unique_postings,
+        "duplicate_postings": duplicate_postings,
+        "raw_posting_count": raw_count,
         "duplicates_removed": total_removed,
         "relevant_posting_ids": relevant_ids,
+        "prefilter_irrelevant_ids": prefilter_irrelevant_ids,
+        "prefilter_reasons": prefilter_reasons,
         "warnings": warnings,
     }
 

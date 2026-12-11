@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, ValidationError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt
 
 from scout import config
+from scout.llm import get_usage_tracker
 from scout.schemas import Posting
 
 
@@ -355,9 +356,11 @@ def search_jobs(
 
     Pass the 2-letter ``country`` code resolved by ``LocationResolution``; do not
     guess unsupported countries. Returns a compact JSON-serializable dict with
-    keys ``postings``, ``total_count``, ``error``, and optional ``note`` /
-    ``assumptions``. Never raises exceptions.
+    keys ``postings``, ``total_count``, ``error``, query metadata, and optional
+    ``note`` / ``assumptions``. Never raises exceptions.
     """
+    get_usage_tracker().record_adzuna_call()
+    fetched_at = datetime.now(timezone.utc).isoformat()
     postings, total_count, error, note, assumptions = _fetch_single_page(
         what=what,
         where=where,
@@ -371,6 +374,11 @@ def search_jobs(
         "postings": [p.model_dump(mode="json") for p in postings],
         "total_count": total_count,
         "error": error,
+        "query": what.strip(),
+        "where": where.strip(),
+        "country": country.strip().lower(),
+        "page": page,
+        "fetched_at": fetched_at,
     }
     if note:
         result["note"] = note
@@ -384,16 +392,16 @@ def _normalize_dedupe_text(value: str) -> str:
     return " ".join(value.split()).casefold()
 
 
-def dedupe(postings: list[Posting]) -> tuple[list[Posting], int]:
-    """Remove duplicate postings by ID first, then by (title, company, location)."""
+def dedupe_with_duplicates(postings: list[Posting]) -> tuple[list[Posting], list[Posting]]:
+    """Separate unique postings from duplicates (by ID first, then title+company+location)."""
     seen_ids: set[str] = set()
     seen_composite_keys: set[tuple[str, str, str]] = set()
     unique: list[Posting] = []
-    removed = 0
+    duplicates: list[Posting] = []
 
     for posting in postings:
         if posting.id in seen_ids:
-            removed += 1
+            duplicates.append(posting)
             continue
 
         composite_key = (
@@ -402,14 +410,20 @@ def dedupe(postings: list[Posting]) -> tuple[list[Posting], int]:
             _normalize_dedupe_text(posting.location),
         )
         if composite_key in seen_composite_keys:
-            removed += 1
+            duplicates.append(posting)
             continue
 
         seen_ids.add(posting.id)
         seen_composite_keys.add(composite_key)
         unique.append(posting)
 
-    return unique, removed
+    return unique, duplicates
+
+
+def dedupe(postings: list[Posting]) -> tuple[list[Posting], int]:
+    """Remove duplicate postings by ID first, then by (title, company, location)."""
+    unique, duplicates = dedupe_with_duplicates(postings)
+    return unique, len(duplicates)
 
 
 def fetch_many_pages(

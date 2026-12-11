@@ -7,11 +7,13 @@ routing, human-in-the-loop interrupts, parallel batch merging, or output auditin
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Literal, Required, TypedDict
+from datetime import datetime
+from typing import Annotated, Any, Literal, Required, TypedDict
 
 from scout.schemas import (
     AnalysisSummary,
     CurrencyDecision,
+    FallbackEvent,
     GuardVerdict,
     LocationResolution,
     MarketBrief,
@@ -55,20 +57,30 @@ class AgentState(TypedDict, total=False):
     plan_edits: str | None  # Optional natural-language edits provided when reviewing the search plan.
 
     # --- Fetching & broaden-retry loop ---
+    run_timestamp: datetime | None  # Fixed UTC timestamp captured once per run for reproducible recency arithmetic.
+    all_fetched_postings: list[Posting]  # Complete un-deduplicated list of valid postings fetched across tool calls.
     postings: list[Posting]  # Deduplicated Adzuna job postings collected across fetch attempts.
+    duplicate_postings: list[Posting]  # Duplicate postings dropped during deduplication, tracked for exact reconciliation.
     raw_posting_count: int  # Total postings returned by Adzuna before deduplication by posting ID.
     duplicates_removed: int  # Number of duplicate postings dropped across pages or broadened queries.
-    relevant_posting_ids: list[str]  # IDs of deduplicated postings judged relevant by the cheap-LLM filter.
-    tool_calls_made: int  # Cumulative search_jobs tool calls executed in this run (capped at MAX_TOOL_CALLS_PER_RUN).
+    relevant_posting_ids: list[str]  # IDs of deduplicated postings judged relevant by the fetch pre-filter.
+    prefilter_irrelevant_ids: list[str]  # IDs rejected at fetch pre-filter so extraction never double-processes them.
+    prefilter_reasons: dict[str, str]  # Per-posting rationale produced by the fetch pre-filter for auditability.
+    market_counts_by_query: dict[str, int]  # Separate API-reported open match counts per title variant (never summed).
+    market_total_openings: int | None  # Headline API-reported match count for the primary title variant query.
+    raw_adzuna_responses: list[dict[str, Any]]  # Timestamped raw Adzuna API response metadata persisted to run_cache.
+    tool_calls_made: int  # Cumulative search_jobs tool calls executed in this run (capped at MAX_ADZUNA_CALLS_PER_RUN).
     fetch_errors: list[str]  # Non-fatal API or tool errors captured during Adzuna searches.
     retry_count: int  # Count of broaden-and-fetch retries executed so far (max MAX_BROADEN_RETRIES).
     broadened: list[str]  # Log of each query broadening change applied across retries.
 
     # --- Batch analysis & deterministic aggregation ---
     batch_results: Annotated[list[PostingExtraction], operator.add]  # Additive reducer merging extractions from sequential or parallel Send branches.
+    extraction_failed_ids: list[str]  # IDs sent to extraction that still produced no PostingExtraction after retries.
     salary_decisions: list[SalaryDecision]  # Cheap-LLM salary period and plausibility judgements per posting.
     skill_canonical_map: dict[str, str]  # Run-scoped raw-to-canonical skill alias map from the single merge pass.
     analysis_summary: AnalysisSummary | None  # Deterministic counts, quartiles, and shares computed in Python.
+    fallback_events: list[FallbackEvent]  # Structured fallback model trigger log classified by exception type and HTTP status.
 
     # --- Output, auditing & run notes ---
     thread_id: str  # Active LangGraph thread identifier used to save outputs/<thread_id>/.

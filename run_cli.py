@@ -8,6 +8,7 @@ import uuid
 
 from langgraph.types import Command
 
+from scout.cache import replay_cached_analysis
 from scout.graph import build_graph
 from scout.llm import get_usage_tracker
 
@@ -72,7 +73,7 @@ def run_interactive(
         print(f"Currency: {result.get('currency')}")
         print(f"Clarification Rounds: {result.get('clarification_rounds', 0)}")
         if result.get("search_plan"):
-            print(f"SearchPlan: {result['search_plan'].model_dump()}")
+            print(f"SearchPlan: {result['search_plan'].model_dump(mode='json')}")
         print(f"Raw Postings Fetched: {result.get('raw_posting_count', 0)}")
         print(f"Duplicates Removed: {result.get('duplicates_removed', 0)}")
         print(f"Unique Postings: {len(result.get('postings', []))}")
@@ -84,7 +85,7 @@ def run_interactive(
             print(f"Fetch Errors: {result['fetch_errors']}")
         if result.get("analysis_summary"):
             print("\n=== Analysis Summary ===")
-            print(json.dumps(result["analysis_summary"].model_dump(), indent=2))
+            print(json.dumps(result["analysis_summary"].model_dump(mode="json"), indent=2))
         if result.get("brief_markdown"):
             print("\n=== Market Brief (Markdown) ===")
             print(result["brief_markdown"])
@@ -110,6 +111,21 @@ def run_interactive(
     return result
 
 
+def run_cached_replay(cache_key: str | None = None) -> dict:
+    """Replay cached postings and extractions deterministically with zero API calls."""
+    tracker = get_usage_tracker()
+    tracker.reset()
+
+    result = replay_cached_analysis(cache_key)
+    summary = result["analysis_summary"]
+    print("\n=== Cached Analysis Replay (Zero Network / Zero LLM Calls) ===")
+    print(f"Cache Bundle: {result.get('cache_bundle_path')}")
+    print(f"Run Timestamp: {summary.run_timestamp.isoformat() if summary.run_timestamp else 'n/a'}")
+    print(json.dumps(summary.model_dump(mode="json"), indent=2))
+    tracker.print_summary()
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Talent Market Scout CLI.")
     parser.add_argument("--request", type=str, default=None, help="Hiring request text.")
@@ -120,7 +136,22 @@ def main() -> None:
         action="store_true",
         help="Enable optional Pause 2 to approve/edit SearchPlan before fetching.",
     )
+    parser.add_argument(
+        "--use-cache",
+        action="store_true",
+        help="Replay cached postings/extractions from run_cache/ with zero API calls.",
+    )
+    parser.add_argument(
+        "--cache-key",
+        type=str,
+        default="latest",
+        help="Cache key or path inside run_cache/ to replay when --use-cache is set.",
+    )
     args = parser.parse_args()
+
+    if args.use_cache:
+        run_cached_replay(args.cache_key)
+        return
 
     request_text = args.request if args.request is not None else input("Enter hiring request: ")
     run_interactive(

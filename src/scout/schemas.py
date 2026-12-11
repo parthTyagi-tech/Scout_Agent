@@ -383,8 +383,76 @@ class SkillCanonicalisation(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Deterministic Analysis Summary (Computed in Python Only)
+# Deterministic Analysis Summary & Pipeline Reconciliation (Computed in Python)
 # ---------------------------------------------------------------------------
+
+TerminalStatus = Literal[
+    "duplicate",
+    "extraction_failed",
+    "judged_irrelevant",
+    "relevant_analysed",
+]
+DecidingStage = Literal["fetch_prefilter", "extraction"]
+
+
+class FallbackEvent(BaseModel):
+    """Structured record of one primary-to-fallback model transition."""
+
+    schema_or_node: str
+    exception_type: str
+    status_code: int | None = None
+    reason_code: str
+
+
+class PipelineCounts(BaseModel):
+    """Disjoint reconciliation of every fetched posting across terminal statuses and stages."""
+
+    raw_fetched: int = Field(ge=0)
+    duplicates_removed: int = Field(ge=0)
+    fetch_prefilter_irrelevant: int = Field(ge=0)
+    sent_to_extraction: int = Field(ge=0)
+    extraction_failed: int = Field(ge=0)
+    extraction_irrelevant: int = Field(ge=0)
+    relevant_analysed: int = Field(ge=0)
+    total_irrelevant: int = Field(default=0, ge=0)
+    reconciled_sum: int = Field(default=0, ge=0)
+    reconciled_ok: bool = True
+    mismatch_detail: str | None = None
+
+    @model_validator(mode="after")
+    def _reconcile_without_crashing(self) -> PipelineCounts:
+        """Compute reconciliation totals without raising inside the graph (Amendment A4)."""
+        self.total_irrelevant = self.fetch_prefilter_irrelevant + self.extraction_irrelevant
+        self.reconciled_sum = (
+            self.duplicates_removed
+            + self.extraction_failed
+            + self.total_irrelevant
+            + self.relevant_analysed
+        )
+        extraction_sum = (
+            self.extraction_failed + self.extraction_irrelevant + self.relevant_analysed
+        )
+        mismatches: list[str] = []
+        if self.reconciled_sum != self.raw_fetched:
+            mismatches.append(
+                f"raw_fetched ({self.raw_fetched}) != duplicates ({self.duplicates_removed}) "
+                f"+ extraction_failed ({self.extraction_failed}) "
+                f"+ irrelevant ({self.total_irrelevant}) "
+                f"+ relevant_analysed ({self.relevant_analysed}) [sum={self.reconciled_sum}]"
+            )
+        if extraction_sum != self.sent_to_extraction:
+            mismatches.append(
+                f"sent_to_extraction ({self.sent_to_extraction}) != extraction_failed "
+                f"({self.extraction_failed}) + extraction_irrelevant ({self.extraction_irrelevant}) "
+                f"+ relevant_analysed ({self.relevant_analysed}) [sum={extraction_sum}]"
+            )
+        if mismatches:
+            self.reconciled_ok = False
+            self.mismatch_detail = "; ".join(mismatches)
+        else:
+            self.reconciled_ok = True
+            self.mismatch_detail = None
+        return self
 
 
 class SkillFrequency(BaseModel):
@@ -440,6 +508,12 @@ class AnalysisSummary(BaseModel):
     recency_sample_size: int = Field(default=0, ge=0)
     employers_sample_size: int = Field(default=0, ge=0)
     skills_sample_size: int = Field(default=0, ge=0)
+    run_timestamp: datetime | None = None
+    market_counts_by_query: dict[str, int] = Field(default_factory=dict)
+    market_total_openings: int | None = None
+    market_headline_label: str = ""
+    sampled_relevant_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    pipeline_counts: PipelineCounts | None = None
 
 
 # ---------------------------------------------------------------------------

@@ -33,16 +33,37 @@ class ModelUsageStats:
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
+    role: str = "unknown"
 
 
 class ModelUsageTracker(BaseCallbackHandler):
-    """Thread-safe callback handler counting LLM calls and tokens per model."""
+    """Thread-safe callback handler counting Adzuna and per-role LLM calls and tokens."""
 
     def __init__(self) -> None:
         super().__init__()
         self._lock = Lock()
         self._stats: dict[str, ModelUsageStats] = {}
         self._run_model_map: dict[str, str] = {}
+        self._run_role_map: dict[str, str] = {}
+        self._role_calls: dict[str, int] = {
+            "cheap": 0,
+            "main": 0,
+            "fallback": 0,
+            "unknown": 0,
+        }
+        self._adzuna_calls: int = 0
+        self._fallback_events: list[dict[str, Any]] = []
+
+    @staticmethod
+    def _resolve_role_for_model(model_name: str) -> str:
+        """Map a concrete model identifier to its configured Scout tier role."""
+        if model_name == config.CHEAP_LLM_MODEL:
+            return "cheap"
+        if model_name == config.LLM_MODEL:
+            return "main"
+        if model_name == config.FALLBACK_LLM_MODEL:
+            return "fallback"
+        return "unknown"
 
     def on_chat_model_start(
         self,
@@ -59,8 +80,11 @@ class ModelUsageTracker(BaseCallbackHandler):
             or (serialized.get("kwargs") or {}).get("model")
             or "unknown"
         )
+        explicit_role = kwargs.get("explicit_role")
         with self._lock:
             self._run_model_map[str(run_id)] = str(model_name)
+            if isinstance(explicit_role, str) and explicit_role:
+                self._run_role_map[str(run_id)] = explicit_role
 
     def on_llm_end(
         self,
@@ -70,14 +94,27 @@ class ModelUsageTracker(BaseCallbackHandler):
         **kwargs: Any,
     ) -> None:
         model_name = self._extract_model_name(response, run_id)
+        explicit_role = kwargs.get("explicit_role")
+        with self._lock:
+            mapped_role = self._run_role_map.pop(str(run_id), None)
+        role = (
+            explicit_role
+            or mapped_role
+            or self._resolve_role_for_model(model_name)
+        )
         input_tokens, output_tokens, total_tokens = self._extract_tokens(response)
 
         with self._lock:
-            entry = self._stats.setdefault(model_name, ModelUsageStats())
+            entry = self._stats.setdefault(model_name, ModelUsageStats(role=role))
+            if entry.role == "unknown" and role != "unknown":
+                entry.role = role
             entry.calls += 1
             entry.input_tokens += input_tokens
             entry.output_tokens += output_tokens
             entry.total_tokens += total_tokens
+            self._role_calls[role] = self._role_calls.get(role, 0) + 1
+            live_line = self._format_live_counter_locked(label=f"{role}:{model_name}")
+        print(live_line)
 
     def _extract_model_name(self, response: LLMResult, run_id: Any) -> str:
         llm_output = response.llm_output or {}
@@ -126,6 +163,7 @@ class ModelUsageTracker(BaseCallbackHandler):
                     input_tokens=s.input_tokens,
                     output_tokens=s.output_tokens,
                     total_tokens=s.total_tokens,
+                    role=s.role,
                 )
                 for name, s in self._stats.items()
             }
@@ -135,26 +173,156 @@ class ModelUsageTracker(BaseCallbackHandler):
         with self._lock:
             return sum(s.calls for s in self._stats.values())
 
+    def calls_for_role(self, role: str) -> int:
+        """Return recorded LLM calls for a specific tier role (cheap, main, fallback)."""
+        with self._lock:
+            return int(self._role_calls.get(role, 0))
+
+    def adzuna_calls(self) -> int:
+        """Return recorded Adzuna API HTTP calls in the current run."""
+        with self._lock:
+            return self._adzuna_calls
+
+    def record_adzuna_call(self) -> int:
+        """Increment and return the Adzuna API call counter, printing live usage."""
+        with self._lock:
+            self._adzuna_calls += 1
+            live_line = self._format_live_counter_locked(label="adzuna")
+            count = self._adzuna_calls
+        print(live_line)
+        return count
+
+    def record_fallback_event(
+        self,
+        *,
+        schema_or_node: str,
+        exception_type: str,
+        status_code: int | None,
+        reason_code: str,
+    ) -> None:
+        """Record a structured fallback trigger classified by exception type and HTTP status."""
+        with self._lock:
+            self._fallback_events.append(
+                {
+                    "schema_or_node": schema_or_node,
+                    "exception_type": exception_type,
+                    "status_code": status_code,
+                    "reason_code": reason_code,
+                }
+            )
+
+    def fallback_events(self) -> list[dict[str, Any]]:
+        """Return a copy of recorded fallback trigger events."""
+        with self._lock:
+            return [dict(ev) for ev in self._fallback_events]
+
+    def role_summary(self) -> dict[str, int]:
+        """Return per-role call counts alongside Adzuna API calls."""
+        with self._lock:
+            return {
+                "cheap": int(self._role_calls.get("cheap", 0)),
+                "main": int(self._role_calls.get("main", 0)),
+                "fallback": int(self._role_calls.get("fallback", 0)),
+                "unknown": int(self._role_calls.get("unknown", 0)),
+                "adzuna": int(self._adzuna_calls),
+            }
+
+    def _format_live_counter_locked(self, label: str = "") -> str:
+        prefix = f"[calls:{label}]" if label else "[calls]"
+        return (
+            f"{prefix} "
+            f"adzuna={self._adzuna_calls}/{config.MAX_ADZUNA_CALLS_PER_RUN} | "
+            f"cheap={self._role_calls.get('cheap', 0)}/{config.MAX_CHEAP_LLM_CALLS_PER_RUN} | "
+            f"main={self._role_calls.get('main', 0)}/{config.MAX_MAIN_LLM_CALLS_PER_RUN} | "
+            f"fallback={self._role_calls.get('fallback', 0)}/{config.MAX_FALLBACK_LLM_CALLS_PER_RUN}"
+        )
+
+    def print_live_counter(self, label: str = "") -> None:
+        """Print the current running API call counter cleanly without secret values."""
+        with self._lock:
+            line = self._format_live_counter_locked(label=label)
+        print(line)
+
     def reset(self) -> None:
         """Clear accumulated counts for a fresh run."""
         with self._lock:
             self._stats.clear()
             self._run_model_map.clear()
+            self._run_role_map.clear()
+            self._role_calls = {"cheap": 0, "main": 0, "fallback": 0, "unknown": 0}
+            self._adzuna_calls = 0
+            self._fallback_events.clear()
+
+    def for_role(self, role: str) -> BaseCallbackHandler:
+        """Return a proxy callback tagging every chat model call with its Scout tier role."""
+        return _RoleCallbackProxy(self, role)
 
     def print_summary(self) -> None:
-        """Print per-model call and token usage to stdout for cost visibility."""
+        """Print per-model call and token usage with tier role labels to stdout."""
         stats = self.snapshot()
-        print("\n=== LLM Usage Summary ===")
+        roles = self.role_summary()
+        events = self.fallback_events()
+        print("\n=== API & LLM Usage Summary ===")
+        print(
+            f"- Adzuna API calls: {roles['adzuna']}/{config.MAX_ADZUNA_CALLS_PER_RUN}"
+        )
         if not stats:
-            print("No LLM calls recorded.")
+            print("- LLM calls: none recorded.")
             return
         for model_name, s in sorted(stats.items()):
             print(
-                f"- {model_name}: calls={s.calls}, "
+                f"- {model_name} [role={s.role}]: calls={s.calls}, "
                 f"input_tokens={s.input_tokens}, "
                 f"output_tokens={s.output_tokens}, "
                 f"total_tokens={s.total_tokens}"
             )
+        if events:
+            print(f"- Fallback triggers: {len(events)}")
+            for ev in events:
+                code_str = f"status={ev['status_code']}" if ev["status_code"] is not None else "status=n/a"
+                print(
+                    f"  * {ev['schema_or_node']}: {ev['reason_code']} "
+                    f"({ev['exception_type']}, {code_str})"
+                )
+
+
+class _RoleCallbackProxy(BaseCallbackHandler):
+    """Lightweight delegate attaching an explicit tier role to ModelUsageTracker calls."""
+
+    def __init__(self, tracker: ModelUsageTracker, role: str) -> None:
+        super().__init__()
+        self._tracker = tracker
+        self._role = role
+
+    def on_chat_model_start(
+        self,
+        serialized: dict[str, Any],
+        messages: list[list[Any]],
+        *,
+        run_id: Any,
+        **kwargs: Any,
+    ) -> None:
+        self._tracker.on_chat_model_start(
+            serialized,
+            messages,
+            run_id=run_id,
+            explicit_role=self._role,
+            **kwargs,
+        )
+
+    def on_llm_end(
+        self,
+        response: LLMResult,
+        *,
+        run_id: Any,
+        **kwargs: Any,
+    ) -> None:
+        self._tracker.on_llm_end(
+            response,
+            run_id=run_id,
+            explicit_role=self._role,
+            **kwargs,
+        )
 
 
 _DEFAULT_TRACKER = ModelUsageTracker()
@@ -170,10 +338,13 @@ def _build_chat_model(
     *,
     provider_name: str,
     temperature: float,
+    role: str = "unknown",
     callbacks: list[BaseCallbackHandler] | None = None,
 ) -> BaseChatModel:
     """Instantiate a provider-agnostic LangChain chat model via init_chat_model."""
-    active_callbacks = callbacks if callbacks is not None else [_DEFAULT_TRACKER]
+    active_callbacks = (
+        callbacks if callbacks is not None else [_DEFAULT_TRACKER.for_role(role)]
+    )
     spec = config.SUPPORTED_PROVIDERS[provider_name]
     init_kwargs: dict[str, Any] = {
         "model": model_name,
@@ -198,6 +369,7 @@ def get_llm(
         config.LLM_MODEL,
         provider_name=config.LLM_PROVIDER,
         temperature=temperature,
+        role="main",
         callbacks=callbacks,
     )
 
@@ -211,6 +383,7 @@ def get_cheap_llm(
         config.CHEAP_LLM_MODEL,
         provider_name=config.CHEAP_LLM_PROVIDER,
         temperature=temperature,
+        role="cheap",
         callbacks=callbacks,
     )
 
@@ -224,5 +397,6 @@ def get_fallback_llm(
         config.FALLBACK_LLM_MODEL,
         provider_name=config.FALLBACK_LLM_PROVIDER,
         temperature=temperature,
+        role="fallback",
         callbacks=callbacks,
     )
