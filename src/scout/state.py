@@ -56,6 +56,8 @@ class AgentState(TypedDict, total=False):
     postings: list[Posting]  # Deduplicated Adzuna job postings collected across fetch attempts.
     raw_posting_count: int  # Total postings returned by Adzuna before deduplication by posting ID.
     duplicates_removed: int  # Number of duplicate postings dropped across pages or broadened queries.
+    relevant_posting_ids: list[str]  # IDs of deduplicated postings judged relevant by the cheap-LLM filter.
+    tool_calls_made: int  # Cumulative search_jobs tool calls executed in this run (capped at MAX_TOOL_CALLS_PER_RUN).
     fetch_errors: list[str]  # Non-fatal API or tool errors captured during Adzuna searches.
     retry_count: int  # Count of broaden-and-fetch retries executed so far (max MAX_BROADEN_RETRIES).
     broadened: list[str]  # Log of each query broadening change applied across retries.

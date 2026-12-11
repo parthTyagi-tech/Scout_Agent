@@ -10,7 +10,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
+from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator, model_validator
+
+_HTTP_URL_ADAPTER = TypeAdapter(HttpUrl)
 
 from scout.config import (
     MAX_CLARIFYING_QUESTIONS,
@@ -279,8 +281,14 @@ class Posting(BaseModel):
     salary_period: SalaryPeriod = "unknown"
     created: datetime
     description: str
-    url: HttpUrl
+    url: str
     source: str = "adzuna"
+
+    @field_validator("url")
+    @classmethod
+    def _validate_http_url(cls, value: str) -> str:
+        validated = _HTTP_URL_ADAPTER.validate_python(value)
+        return str(validated)
 
     @field_validator("id", "title", "location")
     @classmethod
@@ -315,6 +323,25 @@ class BatchAnalysis(BaseModel):
     """Batch wrapper holding per-posting extractions from a single LLM call."""
 
     extractions: list[PostingExtraction]
+
+
+class RelevanceDecision(BaseModel):
+    """Cheap-LLM relevance check over posting title and snippet before analysis."""
+
+    posting_id: str
+    is_relevant: bool
+    reason: str
+
+    @field_validator("posting_id", "reason")
+    @classmethod
+    def _validate_non_empty(cls, value: str, info) -> str:
+        return _require_non_empty(value, info.field_name)
+
+
+class RelevanceBatch(BaseModel):
+    """Batch wrapper holding relevance decisions for a chunk of postings."""
+
+    decisions: list[RelevanceDecision]
 
 
 class SalaryDecision(BaseModel):

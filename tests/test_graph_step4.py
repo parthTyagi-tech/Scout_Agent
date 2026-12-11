@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
+import pytest
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
+from scout import config
 from scout.graph import build_graph, create_checkpointer
 from scout.schemas import (
     ClarityDecision,
@@ -36,6 +38,17 @@ class _FakeStructuredModel:
                 return queue.popleft()
 
         return _Bound()
+
+
+@pytest.fixture(autouse=True)
+def _stub_downstream_after_clarity(monkeypatch):
+    """Isolate Step 4 clarity/HITL unit tests from Step 5 fetch/broaden nodes."""
+    monkeypatch.setattr("scout.graph.plan_node", lambda state, **_: {"plan_approved": True})
+    monkeypatch.setattr("scout.graph.fetch_node", lambda state, **_: {})
+    monkeypatch.setattr(
+        "scout.graph.dedupe_node",
+        lambda state, **_: {"relevant_posting_ids": [str(i) for i in range(config.MIN_POSTINGS_ENOUGH)]},
+    )
 
 
 def test_input_guard_rejects_injection_cleanly() -> None:

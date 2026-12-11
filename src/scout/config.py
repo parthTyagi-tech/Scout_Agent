@@ -70,7 +70,7 @@ MAX_CLARIFICATION_ROUNDS: int = 2
 
 # Chosen threshold for "enough relevant postings" to compute reliable medians,
 # interquartile ranges, and skill shares without over-broadening niche roles.
-MIN_POSTINGS_ENOUGH: int = 15
+MIN_POSTINGS_ENOUGH: int = 30
 
 # Evidence confidence thresholds (assessment requires setting and justifying):
 # - High: >= 30 relevant postings gives tighter quartile and skill-share stability.
@@ -92,10 +92,17 @@ ADZUNA_TIMEOUT_SECONDS: int = 15
 ADZUNA_RESULTS_PER_PAGE: int = 50     # Adzuna API maximum per page
 ADZUNA_MAX_PAGES_PER_FETCH: int = 5   # Up to 250 postings per fetch (> BATCH_THRESHOLD)
 ADZUNA_DEFAULT_MAX_DAYS_OLD: int = 30 # Default recency window when caller omits max_days_old
-ADZUNA_DEFAULT_TARGET_POSTINGS: int = 100
+ADZUNA_DEFAULT_TARGET_POSTINGS: int = 40  # Exceeds MIN_POSTINGS_ENOUGH within 1 page (50) to save quota
 ADZUNA_HTTP_MAX_RETRIES: int = 3      # Tenacity retries for transient HTTP errors
 ADZUNA_RETRY_MIN_WAIT_SECONDS: int = 1
 ADZUNA_RETRY_MAX_WAIT_SECONDS: int = 16
+
+# Fetch-tool & Pause-2 controls.
+ENABLE_PLAN_APPROVAL_PAUSE: bool = False  # Default OFF for CLI/tests; UI enables Pause 2 explicitly
+MAX_TOOL_CALLS_PER_FETCH: int = 2         # Max tool calls per fetch attempt (50 results/call)
+MAX_TOOL_CALLS_PER_RUN: int = 6           # Hard cap across initial fetch + max 2 broaden retries
+RELEVANCE_CHECK_BATCH_SIZE: int = 25      # Postings screened per cheap-LLM relevance call
+POSTING_SNIPPET_MAX_CHARS: int = 400      # Description snippet length passed to relevance filter
 
 # LLM reliability and cost-guard caps.
 LLM_MAX_STRUCTURED_RETRIES: int = 2   # Retries before falling back to FALLBACK_LLM_MODEL

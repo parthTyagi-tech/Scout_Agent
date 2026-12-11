@@ -12,11 +12,13 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from scout import schemas
+from scout import config, schemas
+from scout.nodes.analysis import analysis_node
 from scout.nodes.clarity import check_clarity_node, clarify_node
+from scout.nodes.fetch import broaden_node, dedupe_node, fetch_node
 from scout.nodes.guard import input_guard_node
 from scout.nodes.intake import intake_node
-from scout.nodes.plan import plan_node
+from scout.nodes.plan import approve_plan_node, plan_node
 from scout.state import AgentState
 
 
@@ -51,10 +53,36 @@ def _route_after_clarify(state: AgentState) -> str:
     return "check_clarity_node"
 
 
+def _route_after_plan(state: AgentState, *, require_plan_approval: bool) -> str:
+    """Route to optional Pause 2 approval when enabled, else directly to fetch_node."""
+    if require_plan_approval:
+        return "approve_plan_node"
+    return "fetch_node"
+
+
+def _route_after_approve_plan(state: AgentState) -> str:
+    """Stop cleanly if plan edits failed the input guard, else proceed to fetch_node."""
+    if state.get("rejected_reason"):
+        return "end"
+    return "fetch_node"
+
+
+def _route_after_dedupe(state: AgentState) -> str:
+    """Conditional edge #2: continue if enough relevant postings or max retries hit, else broaden."""
+    relevant_count = len(state.get("relevant_posting_ids", []))
+    retry_count = int(state.get("retry_count", 0))
+    if relevant_count >= config.MIN_POSTINGS_ENOUGH:
+        return "analysis_node"
+    if retry_count < config.MAX_BROADEN_RETRIES:
+        return "broaden_node"
+    return "analysis_node"
+
+
 def build_graph(
     *,
     checkpointer: Any | None = None,
     llm_override: BaseChatModel | None = None,
+    require_plan_approval: bool = config.ENABLE_PLAN_APPROVAL_PAUSE,
 ):
     """Compile the Talent Market Scout StateGraph with a MemorySaver checkpointer."""
     builder = StateGraph(AgentState)
@@ -64,13 +92,23 @@ def build_graph(
         builder.add_node("intake_node", partial(intake_node, llm_override=llm_override))
         builder.add_node("check_clarity_node", partial(check_clarity_node, llm_override=llm_override))
         builder.add_node("clarify_node", partial(clarify_node, llm_override=llm_override))
+        builder.add_node("plan_node", partial(plan_node, llm_override=llm_override))
+        builder.add_node("approve_plan_node", partial(approve_plan_node, llm_override=llm_override))
+        builder.add_node("fetch_node", partial(fetch_node, llm_override=llm_override))
+        builder.add_node("dedupe_node", partial(dedupe_node, llm_override=llm_override))
+        builder.add_node("broaden_node", partial(broaden_node, llm_override=llm_override))
     else:
         builder.add_node("input_guard_node", input_guard_node)
         builder.add_node("intake_node", intake_node)
         builder.add_node("check_clarity_node", check_clarity_node)
         builder.add_node("clarify_node", clarify_node)
+        builder.add_node("plan_node", plan_node)
+        builder.add_node("approve_plan_node", approve_plan_node)
+        builder.add_node("fetch_node", fetch_node)
+        builder.add_node("dedupe_node", dedupe_node)
+        builder.add_node("broaden_node", broaden_node)
 
-    builder.add_node("plan_node", plan_node)
+    builder.add_node("analysis_node", analysis_node)
 
     builder.add_edge(START, "input_guard_node")
     builder.add_conditional_edges(
@@ -89,7 +127,24 @@ def build_graph(
         _route_after_clarify,
         {"end": END, "check_clarity_node": "check_clarity_node"},
     )
-    builder.add_edge("plan_node", END)
+    builder.add_conditional_edges(
+        "plan_node",
+        partial(_route_after_plan, require_plan_approval=require_plan_approval),
+        {"approve_plan_node": "approve_plan_node", "fetch_node": "fetch_node"},
+    )
+    builder.add_conditional_edges(
+        "approve_plan_node",
+        _route_after_approve_plan,
+        {"end": END, "fetch_node": "fetch_node"},
+    )
+    builder.add_edge("fetch_node", "dedupe_node")
+    builder.add_conditional_edges(
+        "dedupe_node",
+        _route_after_dedupe,
+        {"analysis_node": "analysis_node", "broaden_node": "broaden_node"},
+    )
+    builder.add_edge("broaden_node", "fetch_node")
+    builder.add_edge("analysis_node", END)
 
     active_checkpointer = checkpointer if checkpointer is not None else create_checkpointer()
     return builder.compile(checkpointer=active_checkpointer)

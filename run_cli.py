@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import uuid
 
 from langgraph.types import Command
@@ -11,13 +12,18 @@ from scout.graph import build_graph
 from scout.llm import get_usage_tracker
 
 
-def run_interactive(request_text: str, thread_id: str | None = None) -> dict:
+def run_interactive(
+    request_text: str,
+    thread_id: str | None = None,
+    *,
+    require_plan_approval: bool = False,
+) -> dict:
     """Execute the Talent Market Scout graph and handle any HITL interrupts."""
     tracker = get_usage_tracker()
     tracker.reset()
 
     active_thread_id = thread_id or str(uuid.uuid4())
-    graph = build_graph()
+    graph = build_graph(require_plan_approval=require_plan_approval)
     run_config = {"configurable": {"thread_id": active_thread_id}}
 
     print(f"Thread ID: {active_thread_id}")
@@ -26,6 +32,20 @@ def run_interactive(request_text: str, thread_id: str | None = None) -> dict:
     while "__interrupt__" in result:
         interrupts = result["__interrupt__"]
         payload = interrupts[0].value if interrupts else {}
+        interrupt_type = payload.get("type") if isinstance(payload, dict) else None
+
+        if interrupt_type == "plan_approval":
+            plan_data = payload.get("search_plan", {})
+            print("\n[Search Plan Approval]")
+            print(json.dumps(plan_data, indent=2))
+            reply = input("\nApprove plan? (enter 'yes' or type edits): ").strip()
+            if reply.lower() in ("", "y", "yes", "approve", "approved", "ok"):
+                resume_val: dict | str = {"approved": True}
+            else:
+                resume_val = {"edits": reply}
+            result = graph.invoke(Command(resume=resume_val), config=run_config)
+            continue
+
         questions = payload.get("questions", []) if isinstance(payload, dict) else []
         round_num = payload.get("round", "?") if isinstance(payload, dict) else "?"
         max_rounds = payload.get("max_rounds", "?") if isinstance(payload, dict) else "?"
@@ -47,6 +67,17 @@ def run_interactive(request_text: str, thread_id: str | None = None) -> dict:
         print(f"Work Mode: {result.get('work_mode')}")
         print(f"Currency: {result.get('currency')}")
         print(f"Clarification Rounds: {result.get('clarification_rounds', 0)}")
+        if result.get("search_plan"):
+            print(f"SearchPlan: {result['search_plan'].model_dump()}")
+        print(f"Raw Postings Fetched: {result.get('raw_posting_count', 0)}")
+        print(f"Duplicates Removed: {result.get('duplicates_removed', 0)}")
+        print(f"Unique Postings: {len(result.get('postings', []))}")
+        print(f"Relevant Postings: {len(result.get('relevant_posting_ids', []))}")
+        print(f"Adzuna Tool Calls Used: {result.get('tool_calls_made', 0)}")
+        print(f"Retry Count: {result.get('retry_count', 0)}")
+        print(f"Broadened: {result.get('broadened', [])}")
+        if result.get("fetch_errors"):
+            print(f"Fetch Errors: {result['fetch_errors']}")
         qa = result.get("questions_asked_and_answers") or []
         if qa:
             print("Questions & Answers:")
@@ -57,6 +88,11 @@ def run_interactive(request_text: str, thread_id: str | None = None) -> dict:
             print("Assumptions:")
             for item in assumptions:
                 print(f"  - {item}")
+        warnings = result.get("warnings") or []
+        if warnings:
+            print("Warnings:")
+            for item in warnings:
+                print(f"  - {item}")
 
     tracker.print_summary()
     return result
@@ -66,10 +102,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Talent Market Scout CLI.")
     parser.add_argument("--request", type=str, default=None, help="Hiring request text.")
     parser.add_argument("--thread-id", type=str, default=None, help="Optional LangGraph thread_id.")
+    parser.add_argument(
+        "--approve-plan",
+        action="store_true",
+        help="Enable optional Pause 2 to approve/edit SearchPlan before fetching.",
+    )
     args = parser.parse_args()
 
     request_text = args.request if args.request is not None else input("Enter hiring request: ")
-    run_interactive(request_text, thread_id=args.thread_id)
+    run_interactive(
+        request_text,
+        thread_id=args.thread_id,
+        require_plan_approval=args.approve_plan,
+    )
 
 
 if __name__ == "__main__":
