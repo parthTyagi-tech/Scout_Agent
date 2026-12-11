@@ -1,0 +1,107 @@
+"""Shared LLM structured-output helpers and untrusted-data prompt boundaries."""
+
+from __future__ import annotations
+
+from typing import TypeVar
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage, HumanMessage
+from pydantic import BaseModel, ValidationError
+
+from scout import config
+from scout.llm import get_cheap_llm, get_fallback_llm, get_llm, get_usage_tracker
+
+SchemaT = TypeVar("SchemaT", bound=BaseModel)
+
+
+class LLMAuthError(RuntimeError):
+    """Raised immediately on 401/403 LLM authentication failures without retrying."""
+
+
+def wrap_untrusted_text(tag: str, text: str) -> str:
+    """Wrap user or job-posting text in explicit data-only delimiters (Rule 5)."""
+    safe_tag = tag.strip().lower().replace(" ", "_")
+    return f"<untrusted_{safe_tag}>\n{text}\n</untrusted_{safe_tag}>"
+
+
+def _is_auth_error(exc: Exception) -> bool:
+    """Check whether an exception represents an HTTP 401/403 authentication failure."""
+    status = getattr(exc, "status_code", None)
+    if status in (401, 403):
+        return True
+    response = getattr(exc, "response", None)
+    if response is not None and getattr(response, "status_code", None) in (401, 403):
+        return True
+    return False
+
+
+def invoke_structured_with_fallback(
+    schema: type[SchemaT],
+    messages: list[BaseMessage],
+    *,
+    use_main_model: bool = False,
+    llm_override: BaseChatModel | None = None,
+) -> SchemaT:
+    """Invoke an LLM with Pydantic structured output, retries, and fallback model.
+
+    Enforces the per-run LLM call cap, retries malformed structured responses
+    up to ``LLM_MAX_STRUCTURED_RETRIES`` times on the primary tier, and escalates
+    to ``FALLBACK_LLM_MODEL`` if validation still fails. Never retries 401/403.
+    """
+    tracker = get_usage_tracker()
+    if tracker.total_calls() >= config.MAX_LLM_CALLS_PER_RUN:
+        raise RuntimeError(
+            f"Per-run LLM call cap ({config.MAX_LLM_CALLS_PER_RUN}) reached; aborting safely."
+        )
+
+    primary = llm_override or (get_llm() if use_main_model else get_cheap_llm())
+    working_messages = list(messages)
+    last_error: Exception | None = None
+
+    for attempt in range(config.LLM_MAX_STRUCTURED_RETRIES + 1):
+        try:
+            structured = primary.with_structured_output(schema)
+            result = structured.invoke(working_messages)
+            if isinstance(result, schema):
+                return result
+            return schema.model_validate(result)
+        except Exception as exc:
+            if _is_auth_error(exc):
+                raise LLMAuthError(
+                    "LLM API authentication failed (HTTP 401/403). "
+                    "Check your provider API key in .env."
+                ) from exc
+            last_error = exc
+            if isinstance(exc, (ValidationError, ValueError, TypeError)) or attempt < config.LLM_MAX_STRUCTURED_RETRIES:
+                working_messages = list(messages) + [
+                    HumanMessage(
+                        content=(
+                            f"Your previous response did not satisfy the {schema.__name__} schema "
+                            f"({type(exc).__name__}). Return strictly valid structured JSON matching all field rules."
+                        )
+                    )
+                ]
+                continue
+            break
+
+    if llm_override is not None:
+        raise RuntimeError(
+            f"Structured output failed for {schema.__name__}: {type(last_error).__name__}"
+        ) from last_error
+
+    fallback = get_fallback_llm()
+    try:
+        result = fallback.with_structured_output(schema).invoke(working_messages)
+        if isinstance(result, schema):
+            return result
+        return schema.model_validate(result)
+    except Exception as exc:
+        if _is_auth_error(exc):
+            raise LLMAuthError(
+                "Fallback LLM API authentication failed (HTTP 401/403). "
+                "Check your fallback provider API key in .env."
+            ) from exc
+        raise RuntimeError(
+            f"Both primary and fallback LLMs failed structured output for {schema.__name__}: "
+            f"{type(exc).__name__}"
+        ) from exc

@@ -127,6 +127,50 @@ class CurrencyDecision(BaseModel):
         return _require_non_empty(value, "reason")
 
 
+class ParsedRequest(BaseModel):
+    """Structured hiring request fields parsed by the cheap LLM during intake."""
+
+    role: str | None = None
+    location: str | None = None
+    seniority: str | None = None
+    work_mode: Literal["remote", "on-site", "hybrid"] | None = None
+    currency: str | None = None
+    extracted_assumptions: list[str] = Field(default_factory=list)
+
+    @field_validator("role", "location", "seniority")
+    @classmethod
+    def _empty_str_to_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned if cleaned else None
+
+    @field_validator("currency")
+    @classmethod
+    def _validate_optional_currency(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        if not cleaned:
+            return None
+        if len(cleaned) != 3 or not (cleaned.isalpha() and cleaned.isascii()):
+            raise ValueError("currency must be a 3-letter ASCII ISO code when provided.")
+        return cleaned
+
+
+class ClarificationAssumptions(BaseModel):
+    """Documented assumptions generated when clarification hits the round cap."""
+
+    default_role: str | None = None
+    default_location: str | None = None
+    assumptions: list[str] = Field(min_length=1)
+
+    @field_validator("assumptions")
+    @classmethod
+    def _validate_assumptions(cls, values: list[str]) -> list[str]:
+        return [_require_non_empty(item, "assumption") for item in values]
+
+
 class ClarityDecision(BaseModel):
     """Cheap-LLM routing decision on whether the hiring request needs clarification."""
 

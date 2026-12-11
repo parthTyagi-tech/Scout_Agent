@@ -8,6 +8,7 @@ in this module so no magic numbers are scattered across graph nodes or tools.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
@@ -17,12 +18,31 @@ class ConfigError(RuntimeError):
     """Raised when required environment configuration is missing or invalid."""
 
 
-# Infrastructure mapping from LangChain ``init_chat_model`` provider name
-# to the corresponding API key environment variable.
-SUPPORTED_PROVIDER_KEY_ENV: dict[str, str] = {
-    "google_genai": "GOOGLE_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "openai": "OPENAI_API_KEY",
+@dataclass(frozen=True)
+class ProviderSpec:
+    """Infrastructure mapping from provider key to LangChain init_chat_model args."""
+
+    langchain_provider: str
+    api_key_env: str
+    base_url: str | None = None
+
+
+# Infrastructure mapping from configured provider name to LangChain provider,
+# API key environment variable, and optional OpenAI-compatible base URL.
+SUPPORTED_PROVIDERS: dict[str, ProviderSpec] = {
+    "google_genai": ProviderSpec(langchain_provider="google_genai", api_key_env="GOOGLE_API_KEY"),
+    "anthropic": ProviderSpec(langchain_provider="anthropic", api_key_env="ANTHROPIC_API_KEY"),
+    "openai": ProviderSpec(langchain_provider="openai", api_key_env="OPENAI_API_KEY"),
+    "groq": ProviderSpec(
+        langchain_provider="openai",
+        api_key_env="GROQ_API_KEY",
+        base_url="https://api.groq.com/openai/v1",
+    ),
+    "deepseek": ProviderSpec(
+        langchain_provider="openai",
+        api_key_env="DEEPSEEK_API_KEY",
+        base_url="https://api.deepseek.com",
+    ),
 }
 
 
@@ -43,6 +63,10 @@ MAX_BROADEN_RETRIES: int = 2
 # Assessment: ask between 1 and 3 clarifying questions when a request is ambiguous.
 MIN_CLARIFYING_QUESTIONS: int = 1
 MAX_CLARIFYING_QUESTIONS: int = 3
+
+# Step 4: cap human-in-the-loop clarification cycles at 2 rounds before proceeding
+# with explicit documented assumptions so the graph can never loop indefinitely.
+MAX_CLARIFICATION_ROUNDS: int = 2
 
 # Chosen threshold for "enough relevant postings" to compute reliable medians,
 # interquartile ranges, and skill shares without over-broadening niche roles.
@@ -95,15 +119,15 @@ def _load_env_file() -> None:
         load_dotenv(dotenv_path=project_root_env, override=False)
 
 
-def _require_env(var_name: str) -> str:
-    """Return a non-empty environment variable or raise a clear ConfigError."""
-    raw = os.getenv(var_name)
-    if raw is None or not raw.strip():
+def _validate_provider(provider_name: str, env_label: str) -> str:
+    """Normalize and validate an LLM provider identifier."""
+    normalized = provider_name.strip().lower()
+    if normalized not in SUPPORTED_PROVIDERS:
+        supported = ", ".join(sorted(SUPPORTED_PROVIDERS))
         raise ConfigError(
-            f"Missing required environment variable '{var_name}'. "
-            "Copy .env.example to .env in the project root and set a valid value."
+            f"Unsupported {env_label} '{provider_name}'. Expected one of: {supported}."
         )
-    return raw.strip()
+    return normalized
 
 
 def load_and_validate_config() -> dict[str, str]:
@@ -129,21 +153,36 @@ def load_and_validate_config() -> dict[str, str]:
             values[var_name] = raw.strip()
 
     if "LLM_PROVIDER" in values:
-        provider = values["LLM_PROVIDER"].lower()
-        if provider not in SUPPORTED_PROVIDER_KEY_ENV:
-            supported = ", ".join(sorted(SUPPORTED_PROVIDER_KEY_ENV))
-            raise ConfigError(
-                f"Unsupported LLM_PROVIDER '{values['LLM_PROVIDER']}'. "
-                f"Expected one of: {supported}."
-            )
-        values["LLM_PROVIDER"] = provider
-        api_key_var = SUPPORTED_PROVIDER_KEY_ENV[provider]
-        api_key_raw = os.getenv(api_key_var)
-        if api_key_raw is None or not api_key_raw.strip():
-            missing.append(api_key_var)
-        else:
-            values["PROVIDER_API_KEY_NAME"] = api_key_var
-            values["PROVIDER_API_KEY"] = api_key_raw.strip()
+        main_provider = _validate_provider(values["LLM_PROVIDER"], "LLM_PROVIDER")
+        values["LLM_PROVIDER"] = main_provider
+
+        cheap_raw = os.getenv("CHEAP_LLM_PROVIDER")
+        cheap_provider = (
+            _validate_provider(cheap_raw, "CHEAP_LLM_PROVIDER")
+            if cheap_raw and cheap_raw.strip()
+            else main_provider
+        )
+        values["CHEAP_LLM_PROVIDER"] = cheap_provider
+
+        fallback_raw = os.getenv("FALLBACK_LLM_PROVIDER")
+        fallback_provider = (
+            _validate_provider(fallback_raw, "FALLBACK_LLM_PROVIDER")
+            if fallback_raw and fallback_raw.strip()
+            else main_provider
+        )
+        values["FALLBACK_LLM_PROVIDER"] = fallback_provider
+
+        active_providers = {main_provider, cheap_provider, fallback_provider}
+        for provider in sorted(active_providers):
+            key_var = SUPPORTED_PROVIDERS[provider].api_key_env
+            key_val = os.getenv(key_var)
+            if key_val is None or not key_val.strip():
+                if key_var not in missing:
+                    missing.append(key_var)
+
+        main_spec = SUPPORTED_PROVIDERS[main_provider]
+        values["PROVIDER_API_KEY_NAME"] = main_spec.api_key_env
+        values["PROVIDER_API_KEY"] = (os.getenv(main_spec.api_key_env) or "").strip()
 
     if missing:
         missing_list = ", ".join(missing)
@@ -162,6 +201,9 @@ ADZUNA_APP_ID: str = _CONFIG["ADZUNA_APP_ID"]
 ADZUNA_APP_KEY: str = _CONFIG["ADZUNA_APP_KEY"]
 
 LLM_PROVIDER: str = _CONFIG["LLM_PROVIDER"]
+CHEAP_LLM_PROVIDER: str = _CONFIG["CHEAP_LLM_PROVIDER"]
+FALLBACK_LLM_PROVIDER: str = _CONFIG["FALLBACK_LLM_PROVIDER"]
+
 LLM_MODEL: str = _CONFIG["LLM_MODEL"]
 CHEAP_LLM_MODEL: str = _CONFIG["CHEAP_LLM_MODEL"]
 FALLBACK_LLM_MODEL: str = _CONFIG["FALLBACK_LLM_MODEL"]
@@ -172,3 +214,5 @@ PROVIDER_API_KEY: str = _CONFIG["PROVIDER_API_KEY"]
 GOOGLE_API_KEY: str | None = os.getenv("GOOGLE_API_KEY")
 ANTHROPIC_API_KEY: str | None = os.getenv("ANTHROPIC_API_KEY")
 OPENAI_API_KEY: str | None = os.getenv("OPENAI_API_KEY")
+GROQ_API_KEY: str | None = os.getenv("GROQ_API_KEY")
+DEEPSEEK_API_KEY: str | None = os.getenv("DEEPSEEK_API_KEY")

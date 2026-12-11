@@ -1,7 +1,7 @@
 """Switchable LangChain LLM factories and per-model usage tracking.
 
-Uses ``langchain.chat_models.init_chat_model`` so switching providers only
-requires changing ``LLM_PROVIDER`` and the matching model names in ``.env``.
+Uses ``langchain.chat_models.init_chat_model`` so switching providers or mixing
+providers per tier only requires updating ``.env``.
 
 Tier roles (Override Rule 4):
 - ``get_cheap_llm()``: guards, clarity check, location/currency resolution,
@@ -12,6 +12,7 @@ Tier roles (Override Rule 4):
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from threading import Lock
 from typing import Any
@@ -167,17 +168,25 @@ def get_usage_tracker() -> ModelUsageTracker:
 def _build_chat_model(
     model_name: str,
     *,
+    provider_name: str,
     temperature: float,
     callbacks: list[BaseCallbackHandler] | None = None,
 ) -> BaseChatModel:
     """Instantiate a provider-agnostic LangChain chat model via init_chat_model."""
     active_callbacks = callbacks if callbacks is not None else [_DEFAULT_TRACKER]
-    return init_chat_model(
-        model=model_name,
-        model_provider=config.LLM_PROVIDER,
-        temperature=temperature,
-        callbacks=active_callbacks,
-    )
+    spec = config.SUPPORTED_PROVIDERS[provider_name]
+    init_kwargs: dict[str, Any] = {
+        "model": model_name,
+        "model_provider": spec.langchain_provider,
+        "temperature": temperature,
+        "callbacks": active_callbacks,
+    }
+    if spec.base_url:
+        init_kwargs["base_url"] = spec.base_url
+        api_key = (os.getenv(spec.api_key_env) or "").strip()
+        if api_key:
+            init_kwargs["api_key"] = api_key
+    return init_chat_model(**init_kwargs)
 
 
 def get_llm(
@@ -187,6 +196,7 @@ def get_llm(
     """Return the main LLM (``LLM_MODEL``), reserved for writing the final brief."""
     return _build_chat_model(
         config.LLM_MODEL,
+        provider_name=config.LLM_PROVIDER,
         temperature=temperature,
         callbacks=callbacks,
     )
@@ -199,6 +209,7 @@ def get_cheap_llm(
     """Return the fast/cheap LLM (``CHEAP_LLM_MODEL``) for guards, extraction, and tools."""
     return _build_chat_model(
         config.CHEAP_LLM_MODEL,
+        provider_name=config.CHEAP_LLM_PROVIDER,
         temperature=temperature,
         callbacks=callbacks,
     )
@@ -211,6 +222,7 @@ def get_fallback_llm(
     """Return the fallback LLM (``FALLBACK_LLM_MODEL``) for malformed-output recovery."""
     return _build_chat_model(
         config.FALLBACK_LLM_MODEL,
+        provider_name=config.FALLBACK_LLM_PROVIDER,
         temperature=temperature,
         callbacks=callbacks,
     )
