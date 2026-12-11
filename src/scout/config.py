@@ -63,10 +63,15 @@ WORK_WEEKS_PER_YEAR: int = 52
 MONTHS_PER_YEAR: int = 12
 
 # Adzuna API HTTP and pagination settings.
+ADZUNA_BASE_URL: str = "https://api.adzuna.com/v1/api/jobs"
 ADZUNA_TIMEOUT_SECONDS: int = 15
 ADZUNA_RESULTS_PER_PAGE: int = 50     # Adzuna API maximum per page
 ADZUNA_MAX_PAGES_PER_FETCH: int = 5   # Up to 250 postings per fetch (> BATCH_THRESHOLD)
+ADZUNA_DEFAULT_MAX_DAYS_OLD: int = 30 # Default recency window when caller omits max_days_old
+ADZUNA_DEFAULT_TARGET_POSTINGS: int = 100
 ADZUNA_HTTP_MAX_RETRIES: int = 3      # Tenacity retries for transient HTTP errors
+ADZUNA_RETRY_MIN_WAIT_SECONDS: int = 1
+ADZUNA_RETRY_MAX_WAIT_SECONDS: int = 16
 
 # LLM reliability and cost-guard caps.
 LLM_MAX_STRUCTURED_RETRIES: int = 2   # Retries before falling back to FALLBACK_LLM_MODEL
