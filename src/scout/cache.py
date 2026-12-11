@@ -92,6 +92,8 @@ def save_run_cache(cache_key: str, state: dict[str, Any]) -> Path:
         "extraction_failed_ids": list(state.get("extraction_failed_ids", [])),
         "salary_decisions": _dump_model_or_value(state.get("salary_decisions", [])),
         "skill_canonical_map": dict(state.get("skill_canonical_map", {})),
+        "skill_category_map": dict(state.get("skill_category_map", {})),
+        "excluded_role_skills": list(state.get("excluded_role_skills", [])),
         "questions_asked_and_answers": _dump_model_or_value(
             state.get("questions_asked_and_answers", [])
         ),
@@ -210,6 +212,8 @@ def load_run_cache(cache_key_or_path: str | Path | None = None) -> dict[str, Any
             SalaryDecision.model_validate(item) for item in raw.get("salary_decisions", [])
         ],
         "skill_canonical_map": dict(raw.get("skill_canonical_map", {})),
+        "skill_category_map": dict(raw.get("skill_category_map", {})),
+        "excluded_role_skills": list(raw.get("excluded_role_skills", [])),
         "questions_asked_and_answers": [
             QuestionAnswer.model_validate(item)
             for item in raw.get("questions_asked_and_answers", [])
@@ -256,6 +260,8 @@ def replay_cached_analysis(cache_key_or_path: str | Path | None = None) -> dict[
         market_counts_by_query=cached["market_counts_by_query"],
         market_total_openings=cached["market_total_openings"],
         warnings=cached.get("warnings"),
+        category_map=cached.get("skill_category_map"),
+        excluded_skills=set(cached.get("excluded_role_skills") or []),
     )
     cached["analysis_summary"] = summary
     cached["postings_analysed"] = summary.relevant_postings

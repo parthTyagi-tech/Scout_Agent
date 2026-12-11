@@ -135,6 +135,15 @@ MAX_LLM_CALLS_PER_RUN: int = (            # Global sum of per-tier LLM caps per 
     MAX_CHEAP_LLM_CALLS_PER_RUN + MAX_MAIN_LLM_CALLS_PER_RUN + MAX_FALLBACK_LLM_CALLS_PER_RUN
 )
 
+# Snippet truncation & skill confidence thresholds (Fix Plan F6, A6, B4).
+# ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS is derived directly from measuring real Step 3 Adzuna API
+# responses ([500, 500, 500] chars, clipped mid-sentence), not guessed.
+ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS: int = 500
+ADZUNA_SNIPPET_CEILING_LOW_CHARS: int = 480    # Postings sized 480..500 chars indicate API-clipped snippets
+ADZUNA_SNIPPET_TRUNCATED_MIN_SHARE: float = 0.50  # Flag truncation when >= 50% of snippets hit ceiling
+SKILL_COMPLETE_EXTRACTION_MIN_RATIO: float = 0.90 # >= 90% extraction completeness needed for uncapped skills
+SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO: float = 0.70  # < 70% extraction completeness caps skills at Low
+
 # Assessment brief formatting bounds (MarketBrief.summary must be 2-3 sentences).
 MIN_SUMMARY_SENTENCES: int = 2
 MAX_SUMMARY_SENTENCES: int = 3

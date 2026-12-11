@@ -79,6 +79,8 @@ class AgentState(TypedDict, total=False):
     extraction_failed_ids: list[str]  # IDs sent to extraction that still produced no PostingExtraction after retries.
     salary_decisions: list[SalaryDecision]  # Cheap-LLM salary period and plausibility judgements per posting.
     skill_canonical_map: dict[str, str]  # Run-scoped raw-to-canonical skill alias map from the single merge pass.
+    skill_category_map: dict[str, Literal["technical", "general"]]  # Maps canonical skills to technical tool/method vs general competency.
+    excluded_role_skills: list[str]  # Raw strings flagged as mere echoes of the searched role title (F10).
     analysis_summary: AnalysisSummary | None  # Deterministic counts, quartiles, and shares computed in Python.
     fallback_events: list[FallbackEvent]  # Structured fallback model trigger log classified by exception type and HTTP status.
 

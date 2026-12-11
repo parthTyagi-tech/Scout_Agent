@@ -309,6 +309,8 @@ class PostingExtraction(BaseModel):
     posting_id: str
     is_relevant: bool
     relevance_reason: str
+    technical_skills: list[str] = Field(default_factory=list)
+    general_competencies: list[str] = Field(default_factory=list)
     normalized_skills: list[str] = Field(default_factory=list)
     seniority_guess: SeniorityLevel
     pay_text_found: str | None = None
@@ -317,6 +319,20 @@ class PostingExtraction(BaseModel):
     @classmethod
     def _validate_required(cls, value: str, info) -> str:
         return _require_non_empty(value, info.field_name)
+
+    @model_validator(mode="after")
+    def _sync_skill_lists(self) -> PostingExtraction:
+        """Keep legacy normalized_skills and explicit technical/general lists consistent."""
+        if not self.technical_skills and not self.general_competencies and self.normalized_skills:
+            self.technical_skills = list(self.normalized_skills)
+        elif (self.technical_skills or self.general_competencies) and not self.normalized_skills:
+            merged: list[str] = []
+            for item in [*self.technical_skills, *self.general_competencies]:
+                cleaned = item.strip()
+                if cleaned and cleaned not in merged:
+                    merged.append(cleaned)
+            self.normalized_skills = merged
+        return self
 
 
 class BatchAnalysis(BaseModel):
@@ -369,6 +385,8 @@ class SkillAliasMapping(BaseModel):
 
     raw_skill: str
     canonical_skill: str
+    category: Literal["technical", "general"] = "technical"
+    is_searched_role_only: bool = False
 
     @field_validator("raw_skill", "canonical_skill")
     @classmethod
@@ -456,11 +474,12 @@ class PipelineCounts(BaseModel):
 
 
 class SkillFrequency(BaseModel):
-    """Deterministic frequency count and share for one canonical skill."""
+    """Deterministic frequency count and share for one canonical skill or competency."""
 
     skill: str
     count: int = Field(ge=0)
     share_pct: float = Field(ge=0.0, le=100.0)
+    category: Literal["technical", "general"] = "technical"
 
 
 class EmployerFrequency(BaseModel):
@@ -506,6 +525,7 @@ class AnalysisSummary(BaseModel):
     confidence_level: ConfidenceLevel
     salary_stats: SalaryStats
     top_skills: list[SkillFrequency] = Field(default_factory=list)
+    top_general_competencies: list[SkillFrequency] = Field(default_factory=list)
     top_employers: list[EmployerFrequency] = Field(default_factory=list)
     seniority_counts: dict[str, int] = Field(default_factory=dict)
     posting_age_median_days: float | None = None
@@ -516,6 +536,11 @@ class AnalysisSummary(BaseModel):
     recency_sample_size: int = Field(default=0, ge=0)
     employers_sample_size: int = Field(default=0, ge=0)
     skills_sample_size: int = Field(default=0, ge=0)
+    avg_description_length: float = Field(default=0.0, ge=0.0)
+    max_description_length: int = Field(default=0, ge=0)
+    truncated_snippets_count: int = Field(default=0, ge=0)
+    descriptions_truncated: bool = False
+    extraction_completeness_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
     top_employer_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
     top_5_employers_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
     employer_leader_gap_pct: float = Field(default=0.0, ge=0.0, le=100.0)
@@ -540,6 +565,10 @@ FIXED_OUTLOOK_LIMITATIONS_NOTE: str = (
 FIXED_SALARY_SELECTION_BIAS_NOTE: str = (
     "Selection-bias caveat: employers that choose to disclose compensation in postings "
     "may not be representative of all hiring employers in this market."
+)
+FIXED_SKILL_SNIPPET_NOTE: str = (
+    "Skill frequencies are extracted strictly from Adzuna API description snippets "
+    "(external job URLs were not scraped)."
 )
 
 
@@ -635,6 +664,9 @@ class Recommendations(BaseModel):
     suggested_job_title: str
     salary_band: SalaryBand
     top_skills: list[str] = Field(min_length=1)
+    top_skills_confidence: ConfidenceLevel = "Low"
+    top_skills_confidence_rule: str = ""
+    skill_evidence_note: str = FIXED_SKILL_SNIPPET_NOTE
 
     @field_validator("suggested_job_title")
     @classmethod
@@ -741,3 +773,4 @@ class OutputAudit(BaseModel):
     missing_confidence_rule: bool = False
     salary_band_not_iqr: bool = False
     invalid_outlook_signals: list[str] = Field(default_factory=list)
+    trivial_insights: list[str] = Field(default_factory=list)

@@ -148,39 +148,114 @@ def compute_salary_stats(
     )
 
 
+def _aggregate_skills_by_category(
+    relevant_extractions: list[PostingExtraction],
+    canonical_map: dict[str, str],
+    *,
+    category_map: dict[str, str] | None = None,
+    excluded_skills: set[str] | None = None,
+    top_limit: int = config.TOP_SKILLS_LIMIT,
+) -> tuple[list[SkillFrequency], list[SkillFrequency]]:
+    """Canonicalise aliases BEFORE per-posting deduplication and aggregate by category (F6, A6)."""
+    total_relevant = len(relevant_extractions)
+    if total_relevant == 0:
+        return [], []
+
+    cat_map = category_map or {}
+    excluded_cf = {s.strip().casefold() for s in (excluded_skills or set()) if s.strip()}
+
+    tech_counts: Counter[str] = Counter()
+    general_counts: Counter[str] = Counter()
+
+    for ext in relevant_extractions:
+        per_posting_cat: dict[str, Literal["technical", "general"]] = {}
+        sources: list[tuple[list[str], Literal["technical", "general"]]] = [
+            (list(ext.technical_skills or []), "technical"),
+            (list(ext.general_competencies or []), "general"),
+        ]
+        # Fall back to legacy normalized_skills if explicit split lists are both empty.
+        if not ext.technical_skills and not ext.general_competencies:
+            sources = [(list(ext.normalized_skills or []), "technical")]
+
+        for raw_list, default_cat in sources:
+            for raw_skill in raw_list:
+                cleaned = raw_skill.strip()
+                if not cleaned or cleaned.casefold() in excluded_cf:
+                    continue
+                canonical = canonical_map.get(cleaned, cleaned).strip()
+                if not canonical or canonical.casefold() in excluded_cf:
+                    continue
+                resolved_cat = cat_map.get(canonical, default_cat)
+                resolved_literal: Literal["technical", "general"] = (
+                    "general" if resolved_cat == "general" else "technical"
+                )
+                # Prefer 'technical' if both appeared in the same posting; count once per posting.
+                if canonical not in per_posting_cat or resolved_literal == "technical":
+                    per_posting_cat[canonical] = resolved_literal
+
+        for canonical, resolved_literal in per_posting_cat.items():
+            if resolved_literal == "general":
+                general_counts[canonical] += 1
+            else:
+                tech_counts[canonical] += 1
+
+    def _to_freq_list(counter: Counter[str], cat: Literal["technical", "general"]) -> list[SkillFrequency]:
+        ranked = sorted(counter.items(), key=lambda pair: (-pair[1], pair[0].casefold()))
+        return [
+            SkillFrequency(
+                skill=skill,
+                count=count,
+                share_pct=round((count / total_relevant) * 100.0, 1),
+                category=cat,
+            )
+            for skill, count in ranked[:top_limit]
+        ]
+
+    return _to_freq_list(tech_counts, "technical"), _to_freq_list(general_counts, "general")
+
+
 def compute_skill_frequencies(
     relevant_extractions: list[PostingExtraction],
     canonical_map: dict[str, str],
     *,
+    category_map: dict[str, str] | None = None,
+    excluded_skills: set[str] | None = None,
     top_limit: int = config.TOP_SKILLS_LIMIT,
 ) -> list[SkillFrequency]:
-    """Count each canonical skill at most once per posting across relevant extractions."""
-    total_relevant = len(relevant_extractions)
-    if total_relevant == 0:
-        return []
+    """Count each canonical technical skill at most once per posting (A6)."""
+    tech_skills, _ = _aggregate_skills_by_category(
+        relevant_extractions,
+        canonical_map,
+        category_map=category_map,
+        excluded_skills=excluded_skills,
+        top_limit=top_limit,
+    )
+    return tech_skills
 
-    counts: Counter[str] = Counter()
-    for ext in relevant_extractions:
-        unique_for_posting: set[str] = set()
-        for raw_skill in ext.normalized_skills:
-            cleaned = raw_skill.strip()
-            if not cleaned:
-                continue
-            canonical = canonical_map.get(cleaned, cleaned).strip()
-            if canonical:
-                unique_for_posting.add(canonical)
-        for skill in unique_for_posting:
-            counts[skill] += 1
 
-    ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0].casefold()))
-    return [
-        SkillFrequency(
-            skill=skill,
-            count=count,
-            share_pct=round((count / total_relevant) * 100.0, 1),
+def _compute_description_length_stats(postings: list[Posting]) -> tuple[float, int, int, bool]:
+    """Measure average/max posting description length and detect Adzuna snippet truncation (A6, B4)."""
+    if not postings:
+        return 0.0, 0, 0, False
+    lengths = [len((p.description or "").strip()) for p in postings]
+    avg_len = round(sum(lengths) / len(lengths), 1)
+    max_len = max(lengths)
+    ceiling_hits = sum(
+        1
+        for length in lengths
+        if config.ADZUNA_SNIPPET_CEILING_LOW_CHARS
+        <= length
+        <= config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS
+    )
+    is_truncated = (
+        (ceiling_hits / len(lengths)) >= config.ADZUNA_SNIPPET_TRUNCATED_MIN_SHARE
+        or (
+            config.ADZUNA_SNIPPET_CEILING_LOW_CHARS
+            <= avg_len
+            <= config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS
         )
-        for skill, count in ranked[:top_limit]
-    ]
+    )
+    return avg_len, max_len, ceiling_hits, is_truncated
 
 
 def _compute_employer_concentration(
@@ -244,6 +319,8 @@ def compute_analysis_summary(
     market_counts_by_query: dict[str, int] | None = None,
     market_total_openings: int | None = None,
     warnings: list[str] | None = None,
+    category_map: dict[str, str] | None = None,
+    excluded_skills: set[str] | None = None,
 ) -> AnalysisSummary:
     """Compute all three market dimensions and disjoint pipeline counts deterministically."""
     now_utc = reference_time or datetime.now(timezone.utc)
@@ -329,9 +406,23 @@ def compute_analysis_summary(
         target_currency=target_currency,
     )
 
-    # Dimension 3: Canonicalized skills (counted once per posting) + seniority counts.
-    top_skills = compute_skill_frequencies(relevant_extractions, canonical_map)
+    # Dimension 3: Canonicalized technical skills vs general competencies (once per posting) + snippet metrics.
+    top_skills, top_general = _aggregate_skills_by_category(
+        relevant_extractions,
+        canonical_map,
+        category_map=category_map,
+        excluded_skills=excluded_skills,
+    )
     seniority_counter: Counter[str] = Counter(ext.seniority_guess for ext in relevant_extractions)
+
+    avg_desc_len, max_desc_len, truncated_count, descriptions_truncated = (
+        _compute_description_length_stats(relevant_postings)
+    )
+    completeness_ratio = (
+        round((relevant_count + extraction_irrelevant_count) / sent_to_extraction_count, 3)
+        if sent_to_extraction_count > 0
+        else 1.0
+    )
 
     sampled_count = len(postings)
     sampled_rel_share = (
@@ -353,6 +444,7 @@ def compute_analysis_summary(
         confidence_level="Low",
         salary_stats=salary_stats,
         top_skills=top_skills,
+        top_general_competencies=top_general,
         top_employers=top_employers,
         seniority_counts=dict(sorted(seniority_counter.items())),
         posting_age_median_days=median_age,
@@ -363,6 +455,11 @@ def compute_analysis_summary(
         recency_sample_size=len(ages_days),
         employers_sample_size=sum(employer_counts.values()),
         skills_sample_size=relevant_count,
+        avg_description_length=avg_desc_len,
+        max_description_length=max_desc_len,
+        truncated_snippets_count=truncated_count,
+        descriptions_truncated=descriptions_truncated,
+        extraction_completeness_ratio=completeness_ratio,
         top_employer_share_pct=top_1_share,
         top_5_employers_share_pct=top_5_share,
         employer_leader_gap_pct=leader_gap,
@@ -446,7 +543,9 @@ _RECENCY_KEYS: frozenset[str] = frozenset(
         "recency_sample_size",
     }
 )
-_SKILL_KEYS: frozenset[str] = frozenset({"top_skills", "skills_sample_size"})
+_SKILL_KEYS: frozenset[str] = frozenset(
+    {"top_skills", "top_general_competencies", "skills_sample_size"}
+)
 _EMPLOYER_LEADER_KEYS: frozenset[str] = frozenset({"top_employers"})
 _EMPLOYER_CONCENTRATION_KEYS: frozenset[str] = frozenset(
     {
@@ -602,15 +701,42 @@ def evaluate_metric_evidence(
 
     if key in _SKILL_KEYS:
         n = summary.skills_sample_size
-        consistency = round((summary.top_skills[0].share_pct / 100.0), 3) if summary.top_skills else 0.0
+        freq_list = (
+            summary.top_general_competencies
+            if key == "top_general_competencies"
+            else summary.top_skills
+        )
+        consistency = round((freq_list[0].share_pct / 100.0), 3) if freq_list else 0.0
         base_conf = confidence_for(n, consistency)
         conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+
+        # A6: Snippet truncation & incomplete extraction cap skill insights and recommendations.
+        skill_caps: list[str] = []
+        comp_ratio = summary.extraction_completeness_ratio
+        if comp_ratio < config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO:
+            conf = "Low"
+            skill_caps.append(
+                f"capped to Low (extraction completeness={comp_ratio:.2f} < {config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO})"
+            )
+        else:
+            if summary.descriptions_truncated:
+                conf = min_confidence(conf, "Medium")
+                skill_caps.append(
+                    f"capped at Medium (truncated Adzuna snippets; avg_len={summary.avg_description_length} <= {config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS})"
+                )
+            if comp_ratio < config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO:
+                conf = min_confidence(conf, "Medium")
+                skill_caps.append(
+                    f"capped at Medium (extraction completeness={comp_ratio:.2f} < {config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO})"
+                )
+
         rule = (
             f"Skills sample n={n}, top-skill consistency={consistency} "
             f"(High >= {config.CONFIDENCE_HIGH_MIN_CONSISTENCY}) -> {conf}"
         )
-        if cap_note:
-            rule += f" [{cap_note}]"
+        all_caps = [c for c in (cap_note, "; ".join(skill_caps)) if c]
+        if all_caps:
+            rule += f" [{'; '.join(all_caps)}]"
         return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _EMPLOYER_LEADER_KEYS or key in _EMPLOYER_CONCENTRATION_KEYS:

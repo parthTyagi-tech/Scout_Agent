@@ -59,7 +59,8 @@ def render_brief_markdown(
             "## Recommendations",
             f"- **Suggested Job Title:** {brief.recommendations.suggested_job_title}",
             f"- **Recommended Salary Band (Q1-Q3):** {_format_salary_band(brief)}",
-            f"- **Top Skills to Lead With:** {', '.join(brief.recommendations.top_skills)}",
+            f"- **Top Technical Skills to Lead With (Confidence: {brief.recommendations.top_skills_confidence}):** {', '.join(brief.recommendations.top_skills)}",
+            f"- **Skill Evidence Scope:** {brief.recommendations.skill_evidence_note}",
             "",
             "## Computed Market Metrics",
             f"- **Relevant Postings:** {summary.relevant_postings} (Raw fetched: {summary.total_fetched}, Duplicates removed: {summary.duplicates_removed}, Filtered irrelevant: {summary.irrelevant_postings})",
@@ -89,7 +90,20 @@ def render_brief_markdown(
         skills_text = ", ".join(
             f"{s.skill} ({s.count}, {s.share_pct}%)" for s in summary.top_skills
         )
-        lines.append(f"- **Top Skills (n={summary.skills_sample_size}):** {skills_text}")
+        lines.append(f"- **Top Technical Skills (n={summary.skills_sample_size}):** {skills_text}")
+
+    if summary.top_general_competencies:
+        gen_text = ", ".join(
+            f"{g.skill} ({g.count}, {g.share_pct}%)" for g in summary.top_general_competencies
+        )
+        lines.append(f"- **General Competencies & Responsibilities (n={summary.skills_sample_size}):** {gen_text}")
+
+    if summary.avg_description_length > 0 or summary.max_description_length > 0:
+        trunc_label = "truncated snippets" if summary.descriptions_truncated else "not clipped at API ceiling"
+        lines.append(
+            f"- **Description Snippet Length:** avg {summary.avg_description_length} chars, "
+            f"max {summary.max_description_length} chars ({trunc_label}; snippet text only, no URL scraping)"
+        )
 
     if summary.top_employers:
         emp_text = ", ".join(f"{e.employer} ({e.count})" for e in summary.top_employers)

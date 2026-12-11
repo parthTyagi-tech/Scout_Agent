@@ -26,6 +26,7 @@ from scout.nodes.common import (
 from scout.schemas import (
     FIXED_OUTLOOK_LIMITATIONS_NOTE,
     FIXED_SALARY_SELECTION_BIAS_NOTE,
+    FIXED_SKILL_SNIPPET_NOTE,
     AnalysisSummary,
     HiringOutlook,
     Insight,
@@ -37,6 +38,7 @@ from scout.schemas import (
     SalaryBand,
     SalaryDecision,
     SalaryStats,
+    SearchPlan,
 )
 from scout.state import AgentState
 
@@ -77,6 +79,53 @@ def _build_calibrated_salary_band(summary: AnalysisSummary) -> SalaryBand:
         selection_bias_note=FIXED_SALARY_SELECTION_BIAS_NOTE,
         note=stats.note or "Not disclosed in fetched postings",
     )
+
+
+def _calibrate_recommendations(
+    recs: Recommendations,
+    summary: AnalysisSummary,
+    *,
+    rel_postings: list[Posting] | None = None,
+    has_warnings: bool = False,
+) -> Recommendations:
+    """Enforce Q1-Q3 SalaryBand and lead recommendations with technical skills + A6 confidence cap."""
+    ev_skills = evaluate_metric_evidence(
+        "top_skills",
+        summary,
+        relevant_postings=rel_postings,
+        has_warnings=has_warnings,
+    )
+    tech_skill_names = [s.skill for s in summary.top_skills] or list(recs.top_skills)
+    if not tech_skill_names:
+        tech_skill_names = ["Insufficient technical skill data in snippets"]
+    return recs.model_copy(
+        update={
+            "salary_band": _build_calibrated_salary_band(summary),
+            "top_skills": tech_skill_names,
+            "top_skills_confidence": ev_skills.confidence,
+            "top_skills_confidence_rule": ev_skills.rule,
+            "skill_evidence_note": FIXED_SKILL_SNIPPET_NOTE,
+        }
+    )
+
+
+def _detect_trivial_insight_reason(
+    ins: Insight,
+    summary: AnalysisSummary,
+    search_plan: SearchPlan | None,
+) -> str | None:
+    """Detect tautological recency insights or empty-skill placeholders without string tricks (F10)."""
+    if (
+        search_plan is not None
+        and search_plan.date_range_days >= config.RECENCY_WINDOW_LONG_DAYS
+        and ins.metric_key in ("posted_last_30_days_count", "posted_last_30_days_share_pct")
+        and summary.posted_last_30_days_share_pct == 100.0
+    ):
+        return (
+            f"Insight repeats the search date_range_days={search_plan.date_range_days} filter "
+            "(100.0% posted within 30 days)."
+        )
+    return None
 
 
 def _relevant_postings_from_state(state: AgentState) -> tuple[list[Posting], list[SalaryDecision]]:
@@ -147,6 +196,22 @@ def _build_run_notes(state: AgentState, summary: AnalysisSummary) -> tuple[RunNo
     if broadened:
         assumptions.append(
             f"Applied {len(broadened)} query broadening step(s): " + " | ".join(broadened)
+        )
+    if state.get("search_plan") is not None:
+        approval_status = "approved by user" if state.get("plan_approved") else "auto-approved / pause disabled"
+        edits = state.get("plan_edits")
+        plan_note = f"Search plan approval: {approval_status}."
+        if edits:
+            plan_note += f" User edits: {edits}"
+        assumptions.append(plan_note)
+    if summary.salary_stats.predicted_count == 0:
+        assumptions.append(
+            "Adzuna predicted salaries are excluded as undisclosed by policy (0 predicted encountered in relevant postings)."
+        )
+    if summary.descriptions_truncated:
+        assumptions.append(
+            f"Job descriptions are truncated Adzuna snippets (avg {summary.avg_description_length} chars, "
+            f"max {summary.max_description_length} chars); URLs were not scraped."
         )
 
     deduped_assumptions = list(dict.fromkeys(assumptions))
@@ -242,17 +307,20 @@ def _build_deterministic_minimal_brief(
             limitations_note=FIXED_OUTLOOK_LIMITATIONS_NOTE,
         )
 
-    salary_band = _build_calibrated_salary_band(summary)
-    top_skills = [s.skill for s in summary.top_skills] or ["Insufficient data — no skills extracted"]
+    recs = _calibrate_recommendations(
+        Recommendations(
+            suggested_job_title=role,
+            salary_band=_build_calibrated_salary_band(summary),
+            top_skills=[s.skill for s in summary.top_skills] or ["Insufficient data — no skills extracted"],
+        ),
+        summary,
+        has_warnings=bool(run_notes.warnings),
+    )
 
     return MarketBrief(
         summary=summary_text,
         insights=insights,
-        recommendations=Recommendations(
-            suggested_job_title=role,
-            salary_band=salary_band,
-            top_skills=top_skills,
-        ),
+        recommendations=recs,
         hiring_outlook=outlook,
         run_notes=run_notes,
     )
@@ -307,9 +375,10 @@ def write_brief_node(
         "'salary_stats.disclosure_share_pct', 'top_skills', 'employer_concentration', "
         "'posted_last_7_days_share_pct', 'posting_age_median_days'), "
         "cite the exact computed figure in `evidence`, and set `supporting_postings`. "
-        "For employers, report concentration (top-5 share / fragmented vs concentrated) instead of claiming a weak leader.\n"
-        "- `recommendations`: Suggest a clear job title, top skills from `analysis_summary.top_skills` "
-        "(or ['Insufficient posting data'] if empty), and set `salary_band.min` = `salary_stats.p25` (Q1) "
+        "For employers, report concentration (top-5 share / fragmented vs concentrated) instead of claiming a weak leader. "
+        "Do NOT write trivial tautological insights such as 100% posted within the plan's own 30-day date filter.\n"
+        "- `recommendations`: Suggest a clear job title, lead with technical skills ONLY from "
+        "`analysis_summary.top_skills` (excluding general competencies or the role name itself), and set `salary_band.min` = `salary_stats.p25` (Q1) "
         "and `salary_band.max` = `salary_stats.p75` (Q3) — NOT min/max extremes! If `sample_count == 0`, set "
         "`min=null` and `max=null` with an explicit note.\n"
         "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill', provide a concise "
@@ -344,11 +413,17 @@ def write_brief_node(
             "warnings": updated_notes.warnings,
         }
 
-    # Deterministically calibrate confidence tags, rules, supporting counts, and posting IDs.
+    # Deterministically calibrate confidence tags, filter trivial recency tautologies, and enforce F6/A6.
     rel_postings, sal_decisions = _relevant_postings_from_state(state)
+    search_plan = state.get("search_plan")
     has_warnings = bool(synced_warnings)
     calibrated_insights: list[Insight] = []
+    filtered_trivial_notes: list[str] = []
     for ins in draft.insights:
+        trivial_reason = _detect_trivial_insight_reason(ins, summary, search_plan)
+        if trivial_reason is not None:
+            filtered_trivial_notes.append(trivial_reason)
+            continue
         ev = evaluate_metric_evidence(
             ins.metric_key,
             summary,
@@ -367,20 +442,43 @@ def write_brief_node(
             )
         )
 
-    # Deterministically enforce Q1-Q3 salary band, caveats, and outlook fixed limitations_note.
-    recs = draft.recommendations.model_copy(
-        update={"salary_band": _build_calibrated_salary_band(summary)}
+    if not calibrated_insights:
+        ev_vol = evaluate_metric_evidence(
+            "relevant_postings",
+            summary,
+            relevant_postings=rel_postings,
+            has_warnings=has_warnings,
+        )
+        calibrated_insights = [
+            Insight(
+                statement=f"Analysed {summary.relevant_postings} relevant posting(s) out of {summary.total_fetched} fetched.",
+                confidence=ev_vol.confidence,
+                supporting_postings=ev_vol.n,
+                evidence=f"relevant_postings = {summary.relevant_postings}",
+                metric_key="relevant_postings",
+                posting_ids=ev_vol.posting_ids,
+                confidence_rule=ev_vol.rule,
+            )
+        ]
+
+    recs = _calibrate_recommendations(
+        draft.recommendations,
+        summary,
+        rel_postings=rel_postings,
+        has_warnings=has_warnings,
     )
     calibrated_outlook = draft.hiring_outlook.model_copy(
         update={"limitations_note": FIXED_OUTLOOK_LIMITATIONS_NOTE}
     )
+    final_assumptions = list(dict.fromkeys([*run_notes.assumptions, *filtered_trivial_notes]))
+    final_notes = run_notes.model_copy(update={"assumptions": final_assumptions})
 
     final_brief = draft.model_copy(
         update={
             "insights": calibrated_insights,
             "recommendations": recs,
             "hiring_outlook": calibrated_outlook,
-            "run_notes": run_notes,
+            "run_notes": final_notes,
         }
     )
 
@@ -477,6 +575,13 @@ def output_guard_node(
         brief.hiring_outlook.signals_used,
         outlook_signals,
     )
+    search_plan = state.get("search_plan")
+    det_trivial: list[str] = []
+    for ins in brief.insights:
+        tr_reason = _detect_trivial_insight_reason(ins, summary, search_plan)
+        if tr_reason:
+            det_trivial.append(f"{ins.metric_key}: {tr_reason}")
+
     det_schema_issues: list[str] = []
     if det_missing_posting_ids:
         det_schema_issues.append("One or more insights with supporting_postings > 0 lack posting_ids.")
@@ -539,9 +644,10 @@ def output_guard_node(
             "warnings": updated_warnings,
         }
 
-    # Merge deterministic structural & outlook checks into LLM audit result.
+    # Merge deterministic structural, outlook, and trivial-insight checks into LLM audit result.
     merged_schema_issues = list(dict.fromkeys(list(audit.schema_issues) + det_schema_issues))
     merged_invalid_outlook = list(dict.fromkeys(list(audit.invalid_outlook_signals) + det_invalid_outlook))
+    merged_trivial = list(dict.fromkeys(list(audit.trivial_insights) + det_trivial))
     merged_missing_ids = audit.missing_posting_ids or det_missing_posting_ids
     merged_missing_rule = audit.missing_confidence_rule or det_missing_confidence_rule
     merged_not_iqr = audit.salary_band_not_iqr or det_salary_not_iqr
@@ -549,6 +655,7 @@ def output_guard_node(
         audit.passes
         and not merged_schema_issues
         and not merged_invalid_outlook
+        and not merged_trivial
         and not merged_missing_ids
         and not merged_missing_rule
         and not merged_not_iqr
@@ -561,6 +668,7 @@ def output_guard_node(
             "missing_confidence_rule": merged_missing_rule,
             "salary_band_not_iqr": merged_not_iqr,
             "invalid_outlook_signals": merged_invalid_outlook,
+            "trivial_insights": merged_trivial,
         }
     )
 
