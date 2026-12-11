@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.store.base import BaseStore
 
 from scout import config
+from scout.analysis.evidence import build_evidence_payload, save_evidence_json
 from scout.analysis.metrics import (
     compute_outlook_signals,
     confidence_for,
@@ -17,6 +18,7 @@ from scout.analysis.metrics import (
     validate_outlook_support,
 )
 from scout.analysis.render import render_brief_markdown, save_brief_outputs
+from scout.llm import get_usage_tracker
 from scout.nodes.common import (
     CallCapExceededError,
     LLMAuthError,
@@ -24,13 +26,19 @@ from scout.nodes.common import (
     wrap_untrusted_text,
 )
 from scout.schemas import (
+    FIXED_ADZUNA_COVERAGE_LIMITATION,
+    FIXED_API_COUNT_REPRODUCIBILITY_NOTE,
     FIXED_OUTLOOK_LIMITATIONS_NOTE,
     FIXED_SALARY_SELECTION_BIAS_NOTE,
     FIXED_SKILL_SNIPPET_NOTE,
+    FIXED_SUPPLY_DATA_LIMITATION,
     AnalysisSummary,
+    DataQualityAndLimitations,
+    FallbackEvent,
     HiringOutlook,
     Insight,
     MarketBrief,
+    ModelUsageRecord,
     OutputAudit,
     Posting,
     Recommendations,
@@ -78,6 +86,88 @@ def _build_calibrated_salary_band(summary: AnalysisSummary) -> SalaryBand:
         small_sample_caveat=small_caveat,
         selection_bias_note=FIXED_SALARY_SELECTION_BIAS_NOTE,
         note=stats.note or "Not disclosed in fetched postings",
+    )
+
+
+def _build_data_quality_section(
+    state: AgentState,
+    summary: AnalysisSummary,
+) -> DataQualityAndLimitations:
+    """Build DataQualityAndLimitations strictly from computed numbers, tracker stats, and fixed scope notes."""
+    tracker = get_usage_tracker()
+    stats_snapshot = tracker.snapshot()
+    models_used = [
+        ModelUsageRecord(
+            model_name=name,
+            role=s.role,
+            calls=s.calls,
+            input_tokens=s.input_tokens,
+            output_tokens=s.output_tokens,
+            total_tokens=s.total_tokens,
+        )
+        for name, s in sorted(stats_snapshot.items())
+    ]
+    raw_fb_events = state.get("fallback_events") or tracker.fallback_events()
+    fallback_events = [
+        ev if isinstance(ev, FallbackEvent) else FallbackEvent.model_validate(ev)
+        for ev in raw_fb_events
+    ]
+    plan = state.get("search_plan")
+    date_window = getattr(plan, "date_range_days", None)
+    extraction_failed_count = (
+        summary.pipeline_counts.extraction_failed
+        if summary.pipeline_counts is not None
+        else len(state.get("extraction_failed_ids") or [])
+    )
+
+    return DataQualityAndLimitations(
+        run_timestamp=summary.run_timestamp or state.get("run_timestamp"),
+        role=str(state.get("role") or state.get("raw_request") or ""),
+        location=str(state.get("location") or ""),
+        overall_confidence=summary.confidence_level,
+        pipeline_counts=summary.pipeline_counts,
+        market_total_openings=summary.market_total_openings,
+        market_counts_by_query=dict(summary.market_counts_by_query),
+        market_headline_label=summary.market_headline_label,
+        sampled_postings_count=len(state.get("postings") or []) or summary.relevant_postings + summary.irrelevant_postings,
+        sampled_relevant_share_pct=summary.sampled_relevant_share_pct,
+        salary_disclosed_count=summary.salary_stats.disclosed_count,
+        salary_disclosure_share_pct=summary.salary_stats.disclosure_share_pct,
+        salary_sample_count=summary.salary_stats.sample_count,
+        salary_predicted_excluded_count=summary.salary_stats.predicted_count,
+        salary_implausible_excluded_count=summary.salary_stats.excluded_implausible_count,
+        avg_description_length=summary.avg_description_length,
+        max_description_length=summary.max_description_length,
+        descriptions_truncated=summary.descriptions_truncated,
+        extraction_failed_count=extraction_failed_count,
+        models_used=models_used,
+        fallback_events=fallback_events,
+        date_window_days=date_window,
+        supply_data_limitation=FIXED_SUPPLY_DATA_LIMITATION,
+        adzuna_coverage_limitation=FIXED_ADZUNA_COVERAGE_LIMITATION,
+        skills_snippet_limitation=FIXED_SKILL_SNIPPET_NOTE,
+        api_market_count_reproducibility_note=FIXED_API_COUNT_REPRODUCIBILITY_NOTE,
+    )
+
+
+def _attach_brief_metadata(
+    brief: MarketBrief,
+    state: AgentState,
+    summary: AnalysisSummary,
+) -> MarketBrief:
+    """Embed single-source metrics_summary and data_quality directly onto MarketBrief (F8, F9)."""
+    role = str(state.get("role") or brief.role or brief.recommendations.suggested_job_title)
+    location = str(state.get("location") or brief.location or "Target Location")
+    return brief.model_copy(
+        update={
+            "role": role,
+            "location": location,
+            "metrics_summary": summary,
+            "data_quality": _build_data_quality_section(state, summary),
+            "retry_count": int(state.get("retry_count", 0)),
+            "broadened": list(state.get("broadened") or []),
+            "fetch_errors": list(state.get("fetch_errors") or []),
+        }
     )
 
 
@@ -317,13 +407,14 @@ def _build_deterministic_minimal_brief(
         has_warnings=bool(run_notes.warnings),
     )
 
-    return MarketBrief(
+    minimal = MarketBrief(
         summary=summary_text,
         insights=insights,
         recommendations=recs,
         hiring_outlook=outlook,
         run_notes=run_notes,
     )
+    return _attach_brief_metadata(minimal, state, summary)
 
 
 def write_brief_node(
@@ -481,6 +572,7 @@ def write_brief_node(
             "run_notes": final_notes,
         }
     )
+    final_brief = _attach_brief_metadata(final_brief, state, summary)
 
     return {
         "brief": final_brief,
@@ -698,7 +790,7 @@ def render_and_save_node(
     *,
     store: BaseStore = None,  # type: ignore[assignment]
 ) -> dict:
-    """Render MarketBrief, save brief.json + brief.md, and persist user preferences."""
+    """Persist brief.json, render brief.md strictly from brief.json (F9), and write evidence.json (F7)."""
     brief = state.get("brief")
     summary = state.get("analysis_summary") or _fallback_empty_summary(state)
     if brief is None:
@@ -717,10 +809,21 @@ def render_and_save_node(
         if profile:
             store.put(("user_preferences", user_id), "profile", profile)
 
-    brief_md = render_brief_markdown(brief, summary, state)
+    enriched_brief = _attach_brief_metadata(brief, state, summary)
     thread_id = str(state.get("thread_id") or "default_thread")
-    paths = save_brief_outputs(thread_id, brief, brief_md)
+
+    # Write brief.json first, reload strictly from JSON, then render brief.md solely from that object (F9).
+    json_payload = enriched_brief.model_dump_json(indent=2)
+    single_source_brief = MarketBrief.model_validate_json(json_payload)
+    brief_md = render_brief_markdown(single_source_brief)
+    paths = save_brief_outputs(thread_id, single_source_brief, brief_md)
+
+    evidence_payload = build_evidence_payload(state=state, summary=summary)
+    evidence_path = save_evidence_json(thread_id, evidence_payload)
+    paths["evidence_json"] = str(evidence_path)
+
     return {
+        "brief": single_source_brief,
         "brief_markdown": brief_md,
         "brief_paths": paths,
     }

@@ -570,6 +570,19 @@ FIXED_SKILL_SNIPPET_NOTE: str = (
     "Skill frequencies are extracted strictly from Adzuna API description snippets "
     "(external job URLs were not scraped)."
 )
+FIXED_SUPPLY_DATA_LIMITATION: str = (
+    "Candidate supply, applicant counts, and actual time-to-hire are not available from Adzuna; "
+    "hiring outlook is a demand-side proxy inferred solely from job postings."
+)
+FIXED_ADZUNA_COVERAGE_LIMITATION: str = (
+    "Adzuna aggregates indexed job boards in supported countries only and is not an exhaustive "
+    "census of hidden/internal or unindexed openings."
+)
+FIXED_API_COUNT_REPRODUCIBILITY_NOTE: str = (
+    "Headline market open counts are reported directly by Adzuna per search query at fetch time "
+    "(persisted in run_cache/) and are not filtered for relevance or de-duplicated across title variants; "
+    "they are API-reported search counts rather than sums derived from evidence.json rows."
+)
 
 
 class Insight(BaseModel):
@@ -730,6 +743,48 @@ class QuestionAnswer(BaseModel):
         return _require_non_empty(value, info.field_name)
 
 
+class ModelUsageRecord(BaseModel):
+    """Per-model call and token summary tagged with tier role (cheap, main, fallback)."""
+
+    model_name: str
+    role: str = "unknown"
+    calls: int = Field(default=0, ge=0)
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    total_tokens: int = Field(default=0, ge=0)
+
+
+class DataQualityAndLimitations(BaseModel):
+    """Deterministic Data Quality & Limitations section populated strictly from computed facts (F8)."""
+
+    run_timestamp: datetime | None = None
+    role: str = ""
+    location: str = ""
+    overall_confidence: ConfidenceLevel = "Low"
+    pipeline_counts: PipelineCounts | None = None
+    market_total_openings: int | None = None
+    market_counts_by_query: dict[str, int] = Field(default_factory=dict)
+    market_headline_label: str = ""
+    sampled_postings_count: int = Field(default=0, ge=0)
+    sampled_relevant_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    salary_disclosed_count: int = Field(default=0, ge=0)
+    salary_disclosure_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    salary_sample_count: int = Field(default=0, ge=0)
+    salary_predicted_excluded_count: int = Field(default=0, ge=0)
+    salary_implausible_excluded_count: int = Field(default=0, ge=0)
+    avg_description_length: float = Field(default=0.0, ge=0.0)
+    max_description_length: int = Field(default=0, ge=0)
+    descriptions_truncated: bool = False
+    extraction_failed_count: int = Field(default=0, ge=0)
+    models_used: list[ModelUsageRecord] = Field(default_factory=list)
+    fallback_events: list[FallbackEvent] = Field(default_factory=list)
+    date_window_days: int | None = None
+    supply_data_limitation: str = FIXED_SUPPLY_DATA_LIMITATION
+    adzuna_coverage_limitation: str = FIXED_ADZUNA_COVERAGE_LIMITATION
+    skills_snippet_limitation: str = FIXED_SKILL_SNIPPET_NOTE
+    api_market_count_reproducibility_note: str = FIXED_API_COUNT_REPRODUCIBILITY_NOTE
+
+
 class RunNotes(BaseModel):
     """Audit trail of clarifications, sample size, assumptions, and warnings."""
 
@@ -740,13 +795,20 @@ class RunNotes(BaseModel):
 
 
 class MarketBrief(BaseModel):
-    """Final client-ready Talent Market Brief produced from computed numbers."""
+    """Final client-ready Talent Market Brief and single-source JSON representation (F9)."""
 
+    role: str = ""
+    location: str = ""
     summary: str
     insights: list[Insight] = Field(min_length=1)
     recommendations: Recommendations
     hiring_outlook: HiringOutlook
     run_notes: RunNotes
+    metrics_summary: AnalysisSummary | None = None
+    data_quality: DataQualityAndLimitations | None = None
+    retry_count: int = Field(default=0, ge=0)
+    broadened: list[str] = Field(default_factory=list)
+    fetch_errors: list[str] = Field(default_factory=list)
 
     @field_validator("summary")
     @classmethod

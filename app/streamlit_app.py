@@ -292,28 +292,42 @@ def main() -> None:
             st.error(f"Request rejected by Input Guard: {final_state['rejected_reason']}")
             return
 
-        summary = final_state.get("analysis_summary")
         brief = final_state.get("brief")
         brief_md = final_state.get("brief_markdown") or ""
+        brief_paths = final_state.get("brief_paths") or {}
 
-        if summary and brief:
+        if brief is not None:
+            # F9: Read header cards strictly from the single-source MarketBrief object.
+            ms = brief.metrics_summary
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Relevant Postings", summary.relevant_postings)
-            m2.metric("Confidence", summary.confidence_level)
+            rel_val = ms.relevant_postings if ms is not None else brief.run_notes.postings_analysed
+            conf_val = ms.confidence_level if ms is not None else (
+                brief.data_quality.overall_confidence if brief.data_quality else "Low"
+            )
+            m1.metric("Relevant Sample (n)", rel_val)
+            m2.metric("Confidence", conf_val)
             m3.metric("Hiring Outlook", brief.hiring_outlook.rating)
-            if summary.salary_stats.median is not None:
+            band = brief.recommendations.salary_band
+            if ms is not None and ms.salary_stats.median is not None:
                 m4.metric(
-                    "Median Annual Pay",
-                    f"{summary.salary_stats.currency} {summary.salary_stats.median:,.0f}",
+                    f"Median Annual Pay (n={ms.salary_stats.sample_count})",
+                    f"{ms.salary_stats.currency} {ms.salary_stats.median:,.0f}",
+                )
+            elif band.min is not None and band.max is not None:
+                m4.metric(
+                    f"Recommended Band Q1-Q3 (n={band.sample_count})",
+                    f"{band.currency} {band.min:,.0f} - {band.max:,.0f}",
                 )
             else:
-                m4.metric("Median Annual Pay", "Not disclosed")
+                m4.metric("Median Annual Pay (n=0)", "Not disclosed")
 
         if brief_md:
             st.markdown(brief_md)
 
         if brief is not None and brief_md:
-            dl_col1, dl_col2 = st.columns(2)
+            from pathlib import Path
+
+            dl_col1, dl_col2, dl_col3 = st.columns(3)
             with dl_col1:
                 st.download_button(
                     "Download Markdown (.md)",
@@ -328,6 +342,15 @@ def main() -> None:
                     file_name=f"brief_{st.session_state['thread_id']}.json",
                     mime="application/json",
                 )
+            with dl_col3:
+                ev_path = brief_paths.get("evidence_json")
+                if ev_path and Path(ev_path).is_file():
+                    st.download_button(
+                        "Download Evidence (.json)",
+                        data=Path(ev_path).read_text(encoding="utf-8"),
+                        file_name=f"evidence_{st.session_state['thread_id']}.json",
+                        mime="application/json",
+                    )
 
         if st.session_state["usage_snapshot"]:
             with st.expander("LLM Usage Summary", expanded=False):
