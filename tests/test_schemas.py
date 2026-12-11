@@ -54,6 +54,7 @@ def _valid_brief(**overrides) -> MarketBrief:
         "hiring_outlook": HiringOutlook(
             rating="Competitive",
             reason="Demand outpaces mid-senior supply across 42 active openings.",
+            signals_used=["posting_volume", "employer_concentration_pct"],
         ),
         "run_notes": RunNotes(
             questions_and_answers=[
@@ -112,10 +113,32 @@ def test_posting_rejects_inverted_salary_range() -> None:
 
 def test_hiring_outlook_rejects_invalid_rating_and_multiline_reason() -> None:
     with pytest.raises(ValidationError):
-        HiringOutlook(rating="Easy", reason="Lots of candidates available.")
+        HiringOutlook(
+            rating="Easy",
+            reason="Lots of candidates available.",
+            signals_used=["posting_volume", "employer_concentration_pct"],
+        )
 
     with pytest.raises(ValidationError):
-        HiringOutlook(rating="Favourable", reason="Line one.\nLine two.")
+        HiringOutlook(
+            rating="Favourable",
+            reason="Line one.\nLine two.",
+            signals_used=["posting_volume", "employer_concentration_pct"],
+        )
+
+    with pytest.raises(ValidationError):
+        HiringOutlook(
+            rating="Competitive",
+            reason="Single signal only.",
+            signals_used=["posting_volume"],
+        )
+
+    with pytest.raises(ValidationError):
+        HiringOutlook(
+            rating="Competitive",
+            reason="Unknown signal key.",
+            signals_used=["posting_volume", "invented_signal_key"],
+        )
 
 
 def test_clarity_decision_enforces_question_count_and_consistency() -> None:

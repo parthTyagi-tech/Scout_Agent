@@ -140,6 +140,7 @@ def test_compute_outlook_signals_and_empty_salary_guardrail() -> None:
         hiring_outlook=HiringOutlook(
             rating="Competitive",
             reason="Multiple employers compete for SQL and Python analysts.",
+            signals_used=["posting_volume", "top_skill_share_pct"],
         ),
         run_notes=RunNotes(postings_analysed=0),
     )
@@ -196,6 +197,7 @@ def test_output_guard_regenerates_once_then_drops_unsupported_insight() -> None:
         hiring_outlook=HiringOutlook(
             rating="Competitive",
             reason="Consistent employer demand across 18 openings.",
+            signals_used=["posting_volume", "top_5_employers_share_pct"],
         ),
         run_notes=RunNotes(postings_analysed=18),
     )
@@ -273,6 +275,7 @@ def test_render_and_save_brief_outputs(tmp_path: Path) -> None:
         hiring_outlook=HiringOutlook(
             rating="Competitive",
             reason="Demand spans 36 postings with 45.0% posted in the last 7 days.",
+            signals_used=["posting_volume", "recent_7d_share_pct"],
         ),
         run_notes=RunNotes(
             postings_analysed=40,

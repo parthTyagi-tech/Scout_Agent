@@ -210,11 +210,11 @@ class _EdgeCaseFakeLLM:
                                 metric_key="relevant_postings",
                             ),
                             Insight(
-                                statement=f"Salary disclosure is {stats['disclosure_share_pct']}%.",
+                                statement=f"Compensation median is {stats['median']} across {stats['sample_count']} disclosed postings.",
                                 confidence="High",  # intentionally wrong; write_brief_node overrides
-                                supporting_postings=rel,
+                                supporting_postings=stats["sample_count"],
                                 evidence=f"sample_count = {stats['sample_count']}",
-                                metric_key="salary_stats.disclosure_share_pct",
+                                metric_key="salary_stats.median",
                             ),
                         ],
                         recommendations=Recommendations(
@@ -234,6 +234,7 @@ class _EdgeCaseFakeLLM:
                                 if rel < 10
                                 else "Steady demand across active employers."
                             ),
+                            signals_used=["posting_volume", "top_5_employers_share_pct"],
                         ),
                         run_notes=RunNotes(postings_analysed=rel),
                     )
@@ -396,7 +397,11 @@ def test_edge_case_6_malformed_llm_retries_switches_fallback_and_degrades() -> N
         def with_structured_output(self, _schema):
             class _Bound:
                 def invoke(self, _messages):
-                    return HiringOutlook(rating="Competitive", reason="Recovered via fallback model.")
+                    return HiringOutlook(
+                        rating="Competitive",
+                        reason="Recovered via fallback model.",
+                        signals_used=["posting_volume", "top_5_employers_share_pct"],
+                    )
 
             return _Bound()
 

@@ -8,11 +8,14 @@ thresholds appear here. All period classifications come from the cheap LLM's
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Literal
 
 from scout import config
 from scout.schemas import (
     AnalysisSummary,
+    ComponentConfidence,
     ConfidenceLevel,
     EmployerFrequency,
     OutlookSignals,
@@ -180,6 +183,53 @@ def compute_skill_frequencies(
     ]
 
 
+def _compute_employer_concentration(
+    ranked_employers: list[tuple[str, int]],
+    relevant_count: int,
+) -> tuple[float, float, float, Literal["concentrated", "moderate", "fragmented"]]:
+    """Compute top-1 share, top-5 share, #1-vs-#2 gap, and market structure label."""
+    if relevant_count <= 0 or not ranked_employers:
+        return 0.0, 0.0, 0.0, "fragmented"
+
+    top_1_count = ranked_employers[0][1]
+    top_5_count = sum(cnt for _, cnt in ranked_employers[:5])
+    runner_up_count = ranked_employers[1][1] if len(ranked_employers) > 1 else 0
+
+    top_1_share = round((top_1_count / relevant_count) * 100.0, 1)
+    top_5_share = round((top_5_count / relevant_count) * 100.0, 1)
+    gap_pct = round(((top_1_count - runner_up_count) / relevant_count) * 100.0, 1)
+
+    if top_5_share >= config.EMPLOYER_TOP5_CONCENTRATED_PCT:
+        structure: Literal["concentrated", "moderate", "fragmented"] = "concentrated"
+    elif top_5_share >= config.EMPLOYER_TOP5_MODERATE_PCT:
+        structure = "moderate"
+    else:
+        structure = "fragmented"
+
+    return top_1_share, top_5_share, gap_pct, structure
+
+
+_CONFIDENCE_RANK: dict[ConfidenceLevel, int] = {"Low": 0, "Medium": 1, "High": 2}
+
+
+def min_confidence(*levels: ConfidenceLevel) -> ConfidenceLevel:
+    """Return the lowest ConfidenceLevel among provided component ratings."""
+    if not levels:
+        return "Low"
+    return min(levels, key=lambda lvl: _CONFIDENCE_RANK[lvl])
+
+
+@dataclass(frozen=True)
+class MetricEvidence:
+    """Resolved sample size, calibrated confidence, rule trace, and backing posting IDs."""
+
+    n: int
+    consistency: float
+    confidence: ConfidenceLevel
+    rule: str
+    posting_ids: list[str]
+
+
 def compute_analysis_summary(
     *,
     postings: list[Posting],
@@ -193,6 +243,7 @@ def compute_analysis_summary(
     prefilter_irrelevant_ids: list[str] | None = None,
     market_counts_by_query: dict[str, int] | None = None,
     market_total_openings: int | None = None,
+    warnings: list[str] | None = None,
 ) -> AnalysisSummary:
     """Compute all three market dimensions and disjoint pipeline counts deterministically."""
     now_utc = reference_time or datetime.now(timezone.utc)
@@ -266,6 +317,10 @@ def compute_analysis_summary(
         EmployerFrequency(employer=name, count=cnt)
         for name, cnt in ranked_employers[: config.TOP_EMPLOYERS_LIMIT]
     ]
+    top_1_share, top_5_share, leader_gap, employer_structure = _compute_employer_concentration(
+        ranked_employers,
+        relevant_count,
+    )
 
     # Dimension 2: Compensation (disclosed, non-predicted, plausible, annualized).
     salary_stats = compute_salary_stats(
@@ -277,12 +332,6 @@ def compute_analysis_summary(
     # Dimension 3: Canonicalized skills (counted once per posting) + seniority counts.
     top_skills = compute_skill_frequencies(relevant_extractions, canonical_map)
     seniority_counter: Counter[str] = Counter(ext.seniority_guess for ext in relevant_extractions)
-
-    confidence = determine_confidence(relevant_count)
-    if not pipeline_counts.reconciled_ok:
-        confidence = "Low"
-    elif extraction_failed_count > 0 and confidence == "High":
-        confidence = "Medium"
 
     sampled_count = len(postings)
     sampled_rel_share = (
@@ -296,12 +345,12 @@ def compute_analysis_summary(
         else ""
     )
 
-    return AnalysisSummary(
+    provisional = AnalysisSummary(
         total_fetched=total_fetched,
         duplicates_removed=duplicates_removed,
         relevant_postings=relevant_count,
         irrelevant_postings=pipeline_counts.total_irrelevant,
-        confidence_level=confidence,
+        confidence_level="Low",
         salary_stats=salary_stats,
         top_skills=top_skills,
         top_employers=top_employers,
@@ -314,12 +363,47 @@ def compute_analysis_summary(
         recency_sample_size=len(ages_days),
         employers_sample_size=sum(employer_counts.values()),
         skills_sample_size=relevant_count,
+        top_employer_share_pct=top_1_share,
+        top_5_employers_share_pct=top_5_share,
+        employer_leader_gap_pct=leader_gap,
+        employer_market_structure=employer_structure,
         run_timestamp=now_utc,
         market_counts_by_query=counts_by_query,
         market_total_openings=market_total_openings,
         market_headline_label=headline_label,
         sampled_relevant_share_pct=sampled_rel_share,
         pipeline_counts=pipeline_counts,
+    )
+
+    # Compute per-component confidences and enforce F3 rule: overall <= weakest key component,
+    # dropping when extraction failures, warnings, or reconciliation issues exist.
+    component_keys = {
+        "demand": "relevant_postings",
+        "compensation": "salary_stats.median",
+        "skills": "top_skills",
+        "employer_concentration": "employer_concentration",
+    }
+    component_confidences: dict[str, ComponentConfidence] = {}
+    has_warnings = bool(warnings)
+    for comp_name, m_key in component_keys.items():
+        ev = evaluate_metric_evidence(m_key, provisional, has_warnings=has_warnings)
+        component_confidences[comp_name] = ComponentConfidence(
+            n=ev.n,
+            confidence=ev.confidence,
+            rule=ev.rule,
+        )
+
+    overall_conf = min_confidence(*(c.confidence for c in component_confidences.values()))
+    if not pipeline_counts.reconciled_ok:
+        overall_conf = "Low"
+    elif (has_warnings or extraction_failed_count > 0) and overall_conf == "High":
+        overall_conf = "Medium"
+
+    return provisional.model_copy(
+        update={
+            "confidence_level": overall_conf,
+            "component_confidences": component_confidences,
+        }
     )
 
 
@@ -349,6 +433,9 @@ _SALARY_STAT_KEYS: frozenset[str] = frozenset(
 _SALARY_DISCLOSURE_KEYS: frozenset[str] = frozenset(
     {"salary_stats.disclosed_count", "salary_stats.disclosure_share_pct"}
 )
+_RECENCY_7D_KEYS: frozenset[str] = frozenset(
+    {"posted_last_7_days_count", "posted_last_7_days_share_pct"}
+)
 _RECENCY_KEYS: frozenset[str] = frozenset(
     {
         "posted_last_7_days_count",
@@ -360,10 +447,20 @@ _RECENCY_KEYS: frozenset[str] = frozenset(
     }
 )
 _SKILL_KEYS: frozenset[str] = frozenset({"top_skills", "skills_sample_size"})
-_EMPLOYER_KEYS: frozenset[str] = frozenset({"top_employers", "employers_sample_size"})
+_EMPLOYER_LEADER_KEYS: frozenset[str] = frozenset({"top_employers"})
+_EMPLOYER_CONCENTRATION_KEYS: frozenset[str] = frozenset(
+    {
+        "employer_concentration",
+        "top_5_employers_share_pct",
+        "top_employer_share_pct",
+        "employers_sample_size",
+    }
+)
 _VOLUME_KEYS: frozenset[str] = frozenset(
     {
         "relevant_postings",
+        "market_total_openings",
+        "sampled_relevant_share_pct",
         "total_fetched",
         "duplicates_removed",
         "irrelevant_postings",
@@ -372,49 +469,203 @@ _VOLUME_KEYS: frozenset[str] = frozenset(
 )
 
 
-def resolve_metric_evidence(metric_key: str, summary: AnalysisSummary) -> tuple[int, float]:
-    """Return (supporting_postings_n, consistency) for an AnalysisSummary metric_key."""
+def _apply_data_quality_cap(
+    base_conf: ConfidenceLevel,
+    summary: AnalysisSummary,
+    *,
+    has_warnings: bool = False,
+) -> tuple[ConfidenceLevel, str]:
+    """Lower confidence when pipeline reconciliation fails or extraction/run warnings exist."""
+    reasons: list[str] = []
+    conf = base_conf
+    if summary.pipeline_counts is not None and not summary.pipeline_counts.reconciled_ok:
+        conf = "Low"
+        reasons.append("capped to Low (reconciliation mismatch)")
+    elif summary.pipeline_counts is not None and summary.pipeline_counts.extraction_failed > 0:
+        if conf == "High":
+            conf = "Medium"
+        reasons.append(f"capped ({summary.pipeline_counts.extraction_failed} extraction_failed)")
+    if has_warnings and conf == "High":
+        conf = "Medium"
+        reasons.append("capped from High (warnings present)")
+    return conf, "; ".join(reasons)
+
+
+def _effective_employer_stats(
+    summary: AnalysisSummary,
+) -> tuple[float, float, float, Literal["concentrated", "moderate", "fragmented"]]:
+    """Read stored employer concentration stats or derive from top_employers for test fixtures."""
+    if summary.top_5_employers_share_pct > 0.0 or not summary.top_employers:
+        return (
+            summary.top_employer_share_pct,
+            summary.top_5_employers_share_pct,
+            summary.employer_leader_gap_pct,
+            summary.employer_market_structure,
+        )
+    ranked = [(e.employer, e.count) for e in summary.top_employers]
+    return _compute_employer_concentration(ranked, summary.relevant_postings)
+
+
+def evaluate_metric_evidence(
+    metric_key: str,
+    summary: AnalysisSummary,
+    *,
+    relevant_postings: list[Posting] | None = None,
+    salary_decisions: list[SalaryDecision] | None = None,
+    has_warnings: bool = False,
+) -> MetricEvidence:
+    """Resolve n, consistency, calibrated ConfidenceLevel, rule text, and posting IDs."""
     key = metric_key.strip()
+    rel_ids = [p.id for p in (relevant_postings or [])]
+
     if key in _SALARY_STAT_KEYS:
         stats = summary.salary_stats
         n = stats.sample_count
         if n == 0 or stats.median is None or stats.median <= 0:
-            return n, 0.0
+            conf, cap_note = _apply_data_quality_cap("Low", summary, has_warnings=has_warnings)
+            rule = f"Salary sample n={n} (< {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}) -> {conf}"
+            return MetricEvidence(n=n, consistency=0.0, confidence=conf, rule=rule, posting_ids=[])
+
         if stats.p25 is not None and stats.p75 is not None:
             iqr_ratio = (stats.p75 - stats.p25) / stats.median
-            consistency = max(0.0, min(1.0, 1.0 - iqr_ratio))
-            return n, round(consistency, 3)
-        return n, 0.5
+            consistency = round(max(0.0, min(1.0, 1.0 - iqr_ratio)), 3)
+        else:
+            consistency = 0.5
+        base_conf = confidence_for(n, consistency)
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        sal_ids: list[str] = []
+        if relevant_postings and salary_decisions is not None:
+            dec_by_id = {d.posting_id: d for d in salary_decisions}
+            for p in relevant_postings:
+                dec = dec_by_id.get(p.id)
+                if (
+                    not p.salary_is_predicted
+                    and (p.salary_min is not None or p.salary_max is not None)
+                    and dec is not None
+                    and dec.is_plausible
+                    and dec.detected_period != "unknown"
+                ):
+                    sal_ids.append(p.id)
+        rule = (
+            f"Disclosed salary sample n={n} (High >= {config.CONFIDENCE_HIGH_MIN_POSTINGS}, "
+            f"Medium >= {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}), IQR consistency={consistency}"
+        )
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=sal_ids)
 
     if key in _SALARY_DISCLOSURE_KEYS:
-        n = summary.salary_stats.disclosed_count
-        if n == 0:
-            return 0, 0.0
-        consistency = round(summary.salary_stats.disclosure_share_pct / 100.0, 3)
-        return n, consistency
+        # Pay disclosure share is measured across all relevant postings, not just disclosed ones (F3).
+        n = summary.relevant_postings
+        consistency = 1.0 if n > 0 else 0.0
+        base_conf = confidence_for(n, consistency) if n > 0 else "Low"
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        rule = (
+            f"Pay disclosure share measured over relevant sample n={n} "
+            f"(High >= {config.CONFIDENCE_HIGH_MIN_POSTINGS}, Medium >= {config.CONFIDENCE_MEDIUM_MIN_POSTINGS})"
+        )
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+
+    if key in _RECENCY_7D_KEYS:
+        n = summary.recency_sample_size
+        share_7d = summary.posted_last_7_days_share_pct
+        consistency = round(share_7d / 100.0, 3) if n > 0 else 0.0
+        if n < config.CONFIDENCE_MEDIUM_MIN_POSTINGS:
+            base_conf: ConfidenceLevel = "Low"
+        elif n >= config.CONFIDENCE_HIGH_MIN_POSTINGS and share_7d >= config.RECENCY_7D_HIGH_MIN_SHARE_PCT:
+            base_conf = "High"
+        elif share_7d < config.RECENCY_7D_MIXED_MIN_SHARE_PCT:
+            base_conf = "Low"
+        else:
+            base_conf = "Medium"
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        rule = (
+            f"7d recency rule (config): n={n} (High >= {config.CONFIDENCE_HIGH_MIN_POSTINGS}), "
+            f"7d_share={share_7d}% (High >= {config.RECENCY_7D_HIGH_MIN_SHARE_PCT}%, "
+            f"Low < {config.RECENCY_7D_MIXED_MIN_SHARE_PCT}%) -> {conf}"
+        )
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _RECENCY_KEYS:
         n = summary.recency_sample_size
         consistency = round(summary.posted_last_30_days_share_pct / 100.0, 3) if n > 0 else 0.0
-        return n, consistency
+        base_conf = confidence_for(n, consistency)
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        rule = f"Recency sample n={n}, 30d share={summary.posted_last_30_days_share_pct}% -> {conf}"
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _SKILL_KEYS:
         n = summary.skills_sample_size
-        top_share = (summary.top_skills[0].share_pct / 100.0) if summary.top_skills else 0.0
-        return n, round(top_share, 3)
+        consistency = round((summary.top_skills[0].share_pct / 100.0), 3) if summary.top_skills else 0.0
+        base_conf = confidence_for(n, consistency)
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        rule = (
+            f"Skills sample n={n}, top-skill consistency={consistency} "
+            f"(High >= {config.CONFIDENCE_HIGH_MIN_CONSISTENCY}) -> {conf}"
+        )
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
-    if key in _EMPLOYER_KEYS:
+    if key in _EMPLOYER_LEADER_KEYS or key in _EMPLOYER_CONCENTRATION_KEYS:
         n = summary.employers_sample_size
-        ratio = (n / summary.relevant_postings) if summary.relevant_postings > 0 else 0.0
-        return n, round(min(1.0, ratio), 3)
+        top_1, top_5, gap_pct, structure = _effective_employer_stats(summary)
+        consistency = round(top_5 / 100.0, 3)
+        known_emp_ids = [
+            p.id for p in (relevant_postings or [])
+            if p.company.strip() and p.company.strip().casefold() != "unknown"
+        ]
+        if key in _EMPLOYER_LEADER_KEYS and (
+            top_1 < config.EMPLOYER_LEADER_MIN_SHARE_PCT
+            or gap_pct < config.EMPLOYER_LEADER_MIN_GAP_PCT
+        ):
+            base_conf = "Low"
+            rule = (
+                f"Leader threshold rule (config): top_1_share={top_1}% "
+                f"(min {config.EMPLOYER_LEADER_MIN_SHARE_PCT}%), gap={gap_pct}pp "
+                f"(min {config.EMPLOYER_LEADER_MIN_GAP_PCT}pp) -> Low"
+            )
+        else:
+            base_conf = confidence_for(n, consistency)
+            rule = (
+                f"Employer concentration ({structure}): n={n}, top_5_share={top_5}% "
+                f"(consistency={consistency}) -> {base_conf}"
+            )
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=known_emp_ids)
 
     if key in _VOLUME_KEYS:
         n = summary.relevant_postings
         total = summary.relevant_postings + summary.irrelevant_postings
-        ratio = (n / total) if total > 0 else 0.0
-        return n, round(ratio, 3)
+        consistency = round((n / total), 3) if total > 0 else 0.0
+        base_conf = confidence_for(n, consistency)
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        rule = f"Relevant volume n={n} of {total} evaluated (relevance ratio={consistency}) -> {conf}"
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
-    return summary.relevant_postings, 0.5
+    n = summary.relevant_postings
+    base_conf = confidence_for(n, 0.5)
+    conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+    rule = f"Default metric rule: n={n}, consistency=0.5 -> {conf}"
+    if cap_note:
+        rule += f" [{cap_note}]"
+    return MetricEvidence(n=n, consistency=0.5, confidence=conf, rule=rule, posting_ids=rel_ids)
+
+
+def resolve_metric_evidence(metric_key: str, summary: AnalysisSummary) -> tuple[int, float]:
+    """Return (supporting_postings_n, consistency) for an AnalysisSummary metric_key."""
+    ev = evaluate_metric_evidence(metric_key, summary)
+    return ev.n, ev.consistency
 
 
 def compute_outlook_signals(summary: AnalysisSummary) -> OutlookSignals:
@@ -422,19 +673,68 @@ def compute_outlook_signals(summary: AnalysisSummary) -> OutlookSignals:
     relevant = summary.relevant_postings
     top_3_sum = sum(emp.count for emp in summary.top_employers[:3])
     concentration = round((top_3_sum / relevant) * 100.0, 1) if relevant > 0 else 0.0
+    top_1, top_5, gap_pct, structure = _effective_employer_stats(summary)
     top_skill_share = summary.top_skills[0].share_pct if summary.top_skills else 0.0
+
+    supporting_hard: list[str] = []
+    if structure == "concentrated":
+        supporting_hard.append("top_5_employers_share_pct")
+    if summary.posted_last_7_days_share_pct >= config.OUTLOOK_HIGH_RECENCY_7D_PCT:
+        supporting_hard.append("recent_7d_share_pct")
+    if top_skill_share >= config.OUTLOOK_DOMINANT_SKILL_PCT:
+        supporting_hard.append("top_skill_share_pct")
+    if len(summary.top_skills) >= config.OUTLOOK_HIGH_SKILL_BREADTH:
+        supporting_hard.append("skill_breadth_count")
+    if summary.salary_stats.disclosure_share_pct <= config.OUTLOOK_LOW_PAY_DISCLOSURE_PCT and relevant > 0:
+        supporting_hard.append("pay_disclosure_share_pct")
+    if relevant < config.CONFIDENCE_MEDIUM_MIN_POSTINGS:
+        supporting_hard.append("posting_volume")
 
     return OutlookSignals(
         posting_volume=relevant,
+        market_total_openings=summary.market_total_openings,
         employer_concentration_pct=concentration,
+        top_employer_share_pct=top_1,
+        top_5_employers_share_pct=top_5,
+        employer_leader_gap_pct=gap_pct,
+        employer_market_structure=structure,
         distinct_top_employers_count=len(summary.top_employers),
         recent_7d_share_pct=summary.posted_last_7_days_share_pct,
         recent_30d_share_pct=summary.posted_last_30_days_share_pct,
         pay_disclosure_share_pct=summary.salary_stats.disclosure_share_pct,
         skill_breadth_count=len(summary.top_skills),
         top_skill_share_pct=top_skill_share,
+        hard_to_fill_supporting_signals=supporting_hard,
         proxy_caveat=(
             "Demand-side postings only; no candidate-supply or application-rate data is "
             "available from Adzuna, so hiring outlook is a demand-side proxy."
         ),
     )
+
+
+def validate_outlook_support(
+    rating: Literal["Favourable", "Competitive", "Hard to fill"],
+    signals_used: list[str],
+    signals: OutlookSignals,
+) -> list[str]:
+    """Verify rating is backed by >= 2 demand-side signals without high-volume-only inflation (A3)."""
+    issues: list[str] = []
+    if len(signals_used) < 2:
+        issues.append("HiringOutlook.signals_used must include at least 2 distinct OutlookSignals keys.")
+
+    if (
+        rating == "Hard to fill"
+        and signals.posting_volume >= config.CONFIDENCE_MEDIUM_MIN_POSTINGS
+        and signals.employer_market_structure != "concentrated"
+    ):
+        supported_in_choice = [
+            key for key in signals_used if key in signals.hard_to_fill_supporting_signals
+        ]
+        # High/moderate volume + low employer concentration cannot justify 'Hard to fill' alone (A3).
+        if len(supported_in_choice) < 2:
+            issues.append(
+                "HiringOutlook='Hard to fill' with non-concentrated employer hiring "
+                f"({signals.employer_market_structure}) requires at least 2 supporting difficulty "
+                f"signals from {signals.hard_to_fill_supporting_signals}, got {supported_in_choice}."
+            )
+    return issues

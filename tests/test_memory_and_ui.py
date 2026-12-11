@@ -194,6 +194,7 @@ class _MemoryUIFakeLLM:
                         hiring_outlook=HiringOutlook(
                             rating="Competitive",
                             reason="Active demand across multiple employers.",
+                            signals_used=["posting_volume", "employer_concentration_pct"],
                         ),
                         run_notes=RunNotes(postings_analysed=rel),
                     )

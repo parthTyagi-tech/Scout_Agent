@@ -488,6 +488,14 @@ class SalaryStats(BaseModel):
     note: str | None = None
 
 
+class ComponentConfidence(BaseModel):
+    """Deterministic confidence rating and justification rule for one analysis dimension."""
+
+    n: int = Field(ge=0)
+    confidence: ConfidenceLevel
+    rule: str
+
+
 class AnalysisSummary(BaseModel):
     """All deterministic counts, percentiles, and distributions computed in Python."""
 
@@ -508,6 +516,11 @@ class AnalysisSummary(BaseModel):
     recency_sample_size: int = Field(default=0, ge=0)
     employers_sample_size: int = Field(default=0, ge=0)
     skills_sample_size: int = Field(default=0, ge=0)
+    top_employer_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    top_5_employers_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    employer_leader_gap_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    employer_market_structure: Literal["concentrated", "moderate", "fragmented"] = "fragmented"
+    component_confidences: dict[str, ComponentConfidence] = Field(default_factory=dict)
     run_timestamp: datetime | None = None
     market_counts_by_query: dict[str, int] = Field(default_factory=dict)
     market_total_openings: int | None = None
@@ -520,6 +533,15 @@ class AnalysisSummary(BaseModel):
 # Brief & Output Guard Schemas (Main LLM + Cheap Audit LLM)
 # ---------------------------------------------------------------------------
 
+FIXED_OUTLOOK_LIMITATIONS_NOTE: str = (
+    "Candidate supply, applicant volume, and time-to-hire were not measured; "
+    "this hiring outlook is inferred strictly from demand-side job posting signals."
+)
+FIXED_SALARY_SELECTION_BIAS_NOTE: str = (
+    "Selection-bias caveat: employers that choose to disclose compensation in postings "
+    "may not be representative of all hiring employers in this market."
+)
+
 
 class Insight(BaseModel):
     """Single evidence-backed market insight referencing a computed metric."""
@@ -529,6 +551,8 @@ class Insight(BaseModel):
     supporting_postings: int = Field(ge=0)
     evidence: str
     metric_key: str
+    posting_ids: list[str] = Field(default_factory=list)
+    confidence_rule: str = ""
 
     @field_validator("statement", "evidence", "metric_key")
     @classmethod
@@ -540,23 +564,54 @@ class OutlookSignals(BaseModel):
     """Deterministic demand-side signals passed to the brief writer as an outlook proxy."""
 
     posting_volume: int = Field(ge=0)
+    market_total_openings: int | None = None
     employer_concentration_pct: float = Field(ge=0.0, le=100.0)
+    top_employer_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    top_5_employers_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    employer_leader_gap_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    employer_market_structure: Literal["concentrated", "moderate", "fragmented"] = "fragmented"
     distinct_top_employers_count: int = Field(ge=0)
     recent_7d_share_pct: float = Field(ge=0.0, le=100.0)
     recent_30d_share_pct: float = Field(ge=0.0, le=100.0)
     pay_disclosure_share_pct: float = Field(ge=0.0, le=100.0)
     skill_breadth_count: int = Field(ge=0)
     top_skill_share_pct: float = Field(ge=0.0, le=100.0)
+    hard_to_fill_supporting_signals: list[str] = Field(default_factory=list)
     proxy_caveat: str
 
 
+VALID_OUTLOOK_SIGNAL_KEYS: frozenset[str] = frozenset(
+    {
+        "posting_volume",
+        "market_total_openings",
+        "employer_concentration_pct",
+        "top_employer_share_pct",
+        "top_5_employers_share_pct",
+        "employer_leader_gap_pct",
+        "employer_market_structure",
+        "distinct_top_employers_count",
+        "recent_7d_share_pct",
+        "recent_30d_share_pct",
+        "pay_disclosure_share_pct",
+        "skill_breadth_count",
+        "top_skill_share_pct",
+    }
+)
+
+
 class SalaryBand(BaseModel):
-    """Recommended compensation range grounded in computed salary statistics."""
+    """Recommended compensation range (Q1 to Q3 IQR) grounded in computed salary statistics."""
 
     min: float | None = Field(default=None, ge=0)
     max: float | None = Field(default=None, ge=0)
     currency: str
     period: NormalisedSalaryPeriod
+    band_basis: Literal["IQR_Q1_to_Q3", "not_disclosed"] = "IQR_Q1_to_Q3"
+    sample_count: int = Field(default=0, ge=0)
+    context_min: float | None = Field(default=None, ge=0)
+    context_max: float | None = Field(default=None, ge=0)
+    small_sample_caveat: str | None = None
+    selection_bias_note: str = FIXED_SALARY_SELECTION_BIAS_NOTE
     note: str | None = None
 
     @field_validator("currency")
@@ -593,10 +648,12 @@ class Recommendations(BaseModel):
 
 
 class HiringOutlook(BaseModel):
-    """Overall market difficulty rating with a single-line justification."""
+    """Overall market difficulty rating with one-line reason, >= 2 signal keys, and fixed caveat."""
 
     rating: Literal["Favourable", "Competitive", "Hard to fill"]
     reason: str
+    signals_used: list[str] = Field(min_length=2)
+    limitations_note: str = FIXED_OUTLOOK_LIMITATIONS_NOTE
 
     @field_validator("reason")
     @classmethod
@@ -604,6 +661,28 @@ class HiringOutlook(BaseModel):
         cleaned = _require_non_empty(value, "reason")
         if "\n" in cleaned or "\r" in cleaned:
             raise ValueError("HiringOutlook.reason must be a single line with no line breaks.")
+        return cleaned
+
+    @field_validator("signals_used")
+    @classmethod
+    def _validate_signals_used(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        invalid: list[str] = []
+        for raw_key in values:
+            key = raw_key.strip()
+            if not key:
+                continue
+            if key not in VALID_OUTLOOK_SIGNAL_KEYS:
+                invalid.append(key)
+            elif key not in cleaned:
+                cleaned.append(key)
+        if invalid:
+            raise ValueError(
+                f"Unknown outlook signal key(s): {', '.join(invalid)}. "
+                f"Expected keys from OutlookSignals."
+            )
+        if len(cleaned) < 2:
+            raise ValueError("HiringOutlook.signals_used must reference at least 2 distinct signal keys.")
         return cleaned
 
 
@@ -651,10 +730,14 @@ class MarketBrief(BaseModel):
 
 
 class OutputAudit(BaseModel):
-    """Cheap-LLM grounding audit verifying the MarketBrief against AnalysisSummary."""
+    """Cheap-LLM and deterministic grounding audit verifying MarketBrief against AnalysisSummary."""
 
     passes: bool
     unsupported_claims: list[str] = Field(default_factory=list)
     number_mismatches: list[str] = Field(default_factory=list)
     schema_issues: list[str] = Field(default_factory=list)
     sensitive_content: list[str] = Field(default_factory=list)
+    missing_posting_ids: bool = False
+    missing_confidence_rule: bool = False
+    salary_band_not_iqr: bool = False
+    invalid_outlook_signals: list[str] = Field(default_factory=list)

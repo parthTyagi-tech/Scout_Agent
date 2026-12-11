@@ -397,6 +397,7 @@ def merge_analysis_node(
         prefilter_irrelevant_ids=prefilter_irrelevant,
         market_counts_by_query=state.get("market_counts_by_query"),
         market_total_openings=state.get("market_total_openings"),
+        warnings=warnings,
     )
 
     if summary.pipeline_counts is not None and not summary.pipeline_counts.reconciled_ok:

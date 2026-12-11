@@ -12,7 +12,9 @@ from scout import config
 from scout.analysis.metrics import (
     compute_outlook_signals,
     confidence_for,
+    evaluate_metric_evidence,
     resolve_metric_evidence,
+    validate_outlook_support,
 )
 from scout.analysis.render import render_brief_markdown, save_brief_outputs
 from scout.nodes.common import (
@@ -22,17 +24,74 @@ from scout.nodes.common import (
     wrap_untrusted_text,
 )
 from scout.schemas import (
+    FIXED_OUTLOOK_LIMITATIONS_NOTE,
+    FIXED_SALARY_SELECTION_BIAS_NOTE,
     AnalysisSummary,
     HiringOutlook,
     Insight,
     MarketBrief,
     OutputAudit,
+    Posting,
     Recommendations,
     RunNotes,
     SalaryBand,
+    SalaryDecision,
     SalaryStats,
 )
 from scout.state import AgentState
+
+
+def _build_calibrated_salary_band(summary: AnalysisSummary) -> SalaryBand:
+    """Build Q1-to-Q3 SalaryBand with sample count, small-sample caveat, and bias caveat (F5/B1/B6)."""
+    stats = summary.salary_stats
+    small_caveat = (
+        f"Small compensation sample caveat (n={stats.sample_count} < "
+        f"{config.CONFIDENCE_HIGH_MIN_POSTINGS}); interpret quartile range cautiously."
+        if stats.sample_count < config.CONFIDENCE_HIGH_MIN_POSTINGS
+        else None
+    )
+    if stats.sample_count > 0 and stats.p25 is not None and stats.p75 is not None:
+        return SalaryBand(
+            min=stats.p25,
+            max=stats.p75,
+            currency=stats.currency,
+            period=stats.period,
+            band_basis="IQR_Q1_to_Q3",
+            sample_count=stats.sample_count,
+            context_min=stats.min,
+            context_max=stats.max,
+            small_sample_caveat=small_caveat,
+            selection_bias_note=FIXED_SALARY_SELECTION_BIAS_NOTE,
+            note=stats.note,
+        )
+    return SalaryBand(
+        min=None,
+        max=None,
+        currency=stats.currency,
+        period=stats.period,
+        band_basis="not_disclosed",
+        sample_count=0,
+        context_min=None,
+        context_max=None,
+        small_sample_caveat=small_caveat,
+        selection_bias_note=FIXED_SALARY_SELECTION_BIAS_NOTE,
+        note=stats.note or "Not disclosed in fetched postings",
+    )
+
+
+def _relevant_postings_from_state(state: AgentState) -> tuple[list[Posting], list[SalaryDecision]]:
+    """Reconstruct relevant postings and salary decisions from state for ID traceability."""
+    postings = list(state.get("postings") or [])
+    prefilter_irr = set(state.get("prefilter_irrelevant_ids") or [])
+    extractions_by_id = {ext.posting_id: ext for ext in (state.get("batch_results") or [])}
+    relevant: list[Posting] = []
+    for p in postings:
+        if p.id in prefilter_irr:
+            continue
+        ext = extractions_by_id.get(p.id)
+        if ext is not None and ext.is_relevant:
+            relevant.append(p)
+    return relevant, list(state.get("salary_decisions") or [])
 
 
 def _fallback_empty_summary(state: AgentState) -> AnalysisSummary:
@@ -129,9 +188,11 @@ def _build_deterministic_minimal_brief(
         outlook = HiringOutlook(
             rating="Hard to fill",
             reason="Thin data: zero relevant postings found after search broadening.",
+            signals_used=["posting_volume", "pay_disclosure_share_pct"],
+            limitations_note=FIXED_OUTLOOK_LIMITATIONS_NOTE,
         )
     else:
-        n_vol, cons_vol = resolve_metric_evidence("relevant_postings", summary)
+        ev_vol = evaluate_metric_evidence("relevant_postings", summary)
         summary_text = (
             f"Analysis of {summary.relevant_postings} relevant postings for {role} in {location} "
             f"provides a baseline market snapshot. Overall evidence confidence is {summary.confidence_level}."
@@ -139,31 +200,35 @@ def _build_deterministic_minimal_brief(
         insights = [
             Insight(
                 statement=f"Analysed {summary.relevant_postings} relevant posting(s) out of {summary.total_fetched} fetched.",
-                confidence=confidence_for(n_vol, cons_vol),
-                supporting_postings=n_vol,
+                confidence=ev_vol.confidence,
+                supporting_postings=ev_vol.n,
                 evidence=f"relevant_postings = {summary.relevant_postings}",
                 metric_key="relevant_postings",
+                confidence_rule=ev_vol.rule,
             )
         ]
         if stats.sample_count > 0 and stats.median is not None:
-            n_sal, cons_sal = resolve_metric_evidence("salary_stats.median", summary)
+            ev_sal = evaluate_metric_evidence("salary_stats.median", summary)
             insights.append(
                 Insight(
-                    statement=f"Median annual pay is {stats.currency} {stats.median:,.0f} across {stats.sample_count} disclosed postings.",
-                    confidence=confidence_for(n_sal, cons_sal),
-                    supporting_postings=n_sal,
-                    evidence=f"salary_stats.median = {stats.median} (n={stats.sample_count})",
+                    statement=f"Median annual pay is {stats.currency} {stats.median:,.0f} across {stats.sample_count} disclosed postings (Q1-Q3: {stats.p25:,.0f}-{stats.p75:,.0f}).",
+                    confidence=ev_sal.confidence,
+                    supporting_postings=ev_sal.n,
+                    evidence=f"salary_stats.median = {stats.median}, Q1={stats.p25}, Q3={stats.p75} (n={stats.sample_count})",
                     metric_key="salary_stats.median",
+                    confidence_rule=ev_sal.rule,
                 )
             )
         else:
+            ev_disc = evaluate_metric_evidence("salary_stats.disclosure_share_pct", summary)
             insights.append(
                 Insight(
                     statement="Compensation is not disclosed in the analysed postings.",
                     confidence="Low",
-                    supporting_postings=0,
+                    supporting_postings=ev_disc.n,
                     evidence="salary_stats.sample_count = 0",
                     metric_key="salary_stats.disclosure_share_pct",
+                    confidence_rule=ev_disc.rule,
                 )
             )
         outlook = HiringOutlook(
@@ -173,19 +238,11 @@ def _build_deterministic_minimal_brief(
                 if summary.relevant_postings < config.CONFIDENCE_MEDIUM_MIN_POSTINGS
                 else f"Active demand across {summary.relevant_postings} relevant postings."
             ),
+            signals_used=["posting_volume", "top_5_employers_share_pct"],
+            limitations_note=FIXED_OUTLOOK_LIMITATIONS_NOTE,
         )
 
-    salary_band = (
-        SalaryBand(min=stats.min, max=stats.max, currency=stats.currency, period="annual")
-        if stats.sample_count > 0 and stats.min is not None and stats.max is not None
-        else SalaryBand(
-            min=None,
-            max=None,
-            currency=stats.currency,
-            period="annual",
-            note=stats.note or "Not disclosed (insufficient data)",
-        )
-    )
+    salary_band = _build_calibrated_salary_band(summary)
     top_skills = [s.skill for s in summary.top_skills] or ["Insufficient data — no skills extracted"]
 
     return MarketBrief(
@@ -243,18 +300,22 @@ def write_brief_node(
         "STRICT GROUNDING RULES:\n"
         "- Use ONLY numbers, employers, and skills verbatim from `analysis_summary` and `outlook_signals`. "
         "NEVER invent counts, salaries, percentages, or employer names.\n"
-        "- `summary`: Write 2 to 3 clear sentences summarizing the market for this role and location.\n"
+        "- `summary`: Write 2 to 3 clear sentences summarizing the market for this role and location, "
+        "distinguishing API-reported open postings from analysed sample size (n).\n"
         "- `insights`: Provide 3 to 6 concrete insights. Each Insight MUST set `metric_key` to a real "
-        "field of `analysis_summary` (such as 'relevant_postings', 'salary_stats.median', "
-        "'salary_stats.disclosure_share_pct', 'top_skills', 'top_employers', "
-        "'posted_last_7_days_share_pct', 'posted_last_30_days_share_pct', 'posting_age_median_days'), "
-        "cite the exact computed figure in `evidence`, and set `supporting_postings`.\n"
+        "field of `analysis_summary` (such as 'market_total_openings', 'relevant_postings', 'salary_stats.median', "
+        "'salary_stats.disclosure_share_pct', 'top_skills', 'employer_concentration', "
+        "'posted_last_7_days_share_pct', 'posting_age_median_days'), "
+        "cite the exact computed figure in `evidence`, and set `supporting_postings`. "
+        "For employers, report concentration (top-5 share / fragmented vs concentrated) instead of claiming a weak leader.\n"
         "- `recommendations`: Suggest a clear job title, top skills from `analysis_summary.top_skills` "
-        "(or ['Insufficient posting data'] if empty), and a `salary_band` strictly matching "
-        "`analysis_summary.salary_stats` (if `sample_count == 0`, set `min=null` and `max=null` with "
-        "a clear `note` explaining pay was not disclosed).\n"
-        "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill' "
-        "guided by `outlook_signals` (remembering it is a demand-side proxy), with a concise ONE-LINE reason. "
+        "(or ['Insufficient posting data'] if empty), and set `salary_band.min` = `salary_stats.p25` (Q1) "
+        "and `salary_band.max` = `salary_stats.p75` (Q3) — NOT min/max extremes! If `sample_count == 0`, set "
+        "`min=null` and `max=null` with an explicit note.\n"
+        "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill', provide a concise "
+        "ONE-LINE `reason` citing computed signals, and set `signals_used` to at least 2 distinct key names from "
+        "`outlook_signals`. High posting volume alone with fragmented employer hiring does NOT justify 'Hard to fill' "
+        "unless supported by >= 2 tight-market signals in `hard_to_fill_supporting_signals`. "
         "When `relevant_postings < 10`, explicitly note thin or insufficient data in `hiring_outlook.reason`."
     )
 
@@ -283,39 +344,42 @@ def write_brief_node(
             "warnings": updated_notes.warnings,
         }
 
-    # Deterministically override confidence tags & sample sizes from Python metrics.
+    # Deterministically calibrate confidence tags, rules, supporting counts, and posting IDs.
+    rel_postings, sal_decisions = _relevant_postings_from_state(state)
+    has_warnings = bool(synced_warnings)
     calibrated_insights: list[Insight] = []
     for ins in draft.insights:
-        n, consistency = resolve_metric_evidence(ins.metric_key, summary)
-        calibrated_conf = confidence_for(n, consistency)
+        ev = evaluate_metric_evidence(
+            ins.metric_key,
+            summary,
+            relevant_postings=rel_postings,
+            salary_decisions=sal_decisions,
+            has_warnings=has_warnings,
+        )
         calibrated_insights.append(
             ins.model_copy(
                 update={
-                    "confidence": calibrated_conf,
-                    "supporting_postings": n,
+                    "confidence": ev.confidence,
+                    "supporting_postings": ev.n,
+                    "confidence_rule": ev.rule,
+                    "posting_ids": ev.posting_ids or ins.posting_ids,
                 }
             )
         )
 
-    # Deterministically prevent hallucinated salary bands when no pay was disclosed.
-    recs = draft.recommendations
-    if summary.salary_stats.sample_count == 0:
-        recs = recs.model_copy(
-            update={
-                "salary_band": SalaryBand(
-                    min=None,
-                    max=None,
-                    currency=summary.salary_stats.currency,
-                    period="annual",
-                    note=summary.salary_stats.note or "Not disclosed in fetched postings",
-                )
-            }
-        )
+    # Deterministically enforce Q1-Q3 salary band, caveats, and outlook fixed limitations_note.
+    recs = draft.recommendations.model_copy(
+        update={"salary_band": _build_calibrated_salary_band(summary)}
+    )
+    calibrated_outlook = draft.hiring_outlook.model_copy(
+        update={"limitations_note": FIXED_OUTLOOK_LIMITATIONS_NOTE}
+    )
 
     final_brief = draft.model_copy(
         update={
             "insights": calibrated_insights,
             "recommendations": recs,
+            "hiring_outlook": calibrated_outlook,
             "run_notes": run_notes,
         }
     )
@@ -338,26 +402,44 @@ def _drop_flagged_insights(brief: MarketBrief, audit: OutputAudit, summary: Anal
             kept.append(ins)
 
     if not kept:
-        n, consistency = resolve_metric_evidence("relevant_postings", summary)
+        ev = evaluate_metric_evidence("relevant_postings", summary)
         kept = [
             Insight(
                 statement=(
                     f"Analysed {summary.relevant_postings} relevant posting(s) "
                     f"out of {summary.total_fetched} fetched postings."
                 ),
-                confidence=confidence_for(n, consistency),
-                supporting_postings=n,
+                confidence=ev.confidence,
+                supporting_postings=ev.n,
                 evidence=f"relevant_postings = {summary.relevant_postings}",
                 metric_key="relevant_postings",
+                confidence_rule=ev.rule,
             )
         ]
 
-    updated_warnings = list(brief.run_notes.warnings)
+    updated_brief = brief
+    if audit.invalid_outlook_signals and brief.hiring_outlook.rating == "Hard to fill":
+        # If Hard-to-fill remained unsupported after retry, downgrade conservatively to Competitive.
+        updated_outlook = brief.hiring_outlook.model_copy(
+            update={
+                "rating": "Competitive",
+                "reason": (
+                    "Competition spans dispersed employers without >= 2 scarcity signals; "
+                    "downgraded from Hard to fill after audit."
+                ),
+                "limitations_note": FIXED_OUTLOOK_LIMITATIONS_NOTE,
+            }
+        )
+        updated_brief = updated_brief.model_copy(update={"hiring_outlook": updated_outlook})
+
+    updated_warnings = list(updated_brief.run_notes.warnings)
     updated_warnings.append(
         "Output guard flagged ungrounded claims after regeneration; unsupported insights were removed."
     )
-    updated_notes = brief.run_notes.model_copy(update={"warnings": list(dict.fromkeys(updated_warnings))})
-    return brief.model_copy(update={"insights": kept, "run_notes": updated_notes})
+    updated_notes = updated_brief.run_notes.model_copy(
+        update={"warnings": list(dict.fromkeys(updated_warnings))}
+    )
+    return updated_brief.model_copy(update={"insights": kept, "run_notes": updated_notes})
 
 
 def output_guard_node(
@@ -365,7 +447,7 @@ def output_guard_node(
     *,
     llm_override: BaseChatModel | None = None,
 ) -> dict:
-    """Audit the MarketBrief against AnalysisSummary and RunNotes (Rule 6)."""
+    """Audit the MarketBrief deterministically (B7, A3) + via cheap LLM (Rule 6)."""
     brief = state.get("brief")
     summary = state.get("analysis_summary") or _fallback_empty_summary(state)
     if brief is None:
@@ -374,9 +456,42 @@ def output_guard_node(
             "output_audit_retries": int(state.get("output_audit_retries", 0)) + 1,
         }
 
+    # Deterministic structural & outlook checks (Amendment B7 & A3).
+    has_state_postings = bool(state.get("postings"))
+    det_missing_posting_ids = has_state_postings and any(
+        ins.supporting_postings > 0 and not ins.posting_ids for ins in brief.insights
+    )
+    det_missing_confidence_rule = any(
+        not ins.confidence_rule.strip() for ins in brief.insights
+    )
+    det_salary_not_iqr = False
+    stats = summary.salary_stats
+    if stats.sample_count > 0 and stats.p25 is not None and stats.p75 is not None:
+        band = brief.recommendations.salary_band
+        if band.min != stats.p25 or band.max != stats.p75:
+            det_salary_not_iqr = True
+
+    outlook_signals = compute_outlook_signals(summary)
+    det_invalid_outlook = validate_outlook_support(
+        brief.hiring_outlook.rating,
+        brief.hiring_outlook.signals_used,
+        outlook_signals,
+    )
+    det_schema_issues: list[str] = []
+    if det_missing_posting_ids:
+        det_schema_issues.append("One or more insights with supporting_postings > 0 lack posting_ids.")
+    if det_missing_confidence_rule:
+        det_schema_issues.append("One or more insights lack an explicit confidence_rule.")
+    if det_salary_not_iqr:
+        det_schema_issues.append(
+            f"SalaryBand ({brief.recommendations.salary_band.min}..{brief.recommendations.salary_band.max}) "
+            f"does not match Q1-Q3 ({stats.p25}..{stats.p75})."
+        )
+
     audit_payload = {
         "brief": brief.model_dump(mode="json"),
         "analysis_summary": summary.model_dump(mode="json"),
+        "outlook_signals": outlook_signals.model_dump(mode="json"),
         "run_notes": brief.run_notes.model_dump(mode="json"),
     }
     system_prompt = (
@@ -385,10 +500,11 @@ def output_guard_node(
         "Verify ALL of the following:\n"
         "1. Every number, employer, and skill named in `brief` exists in `analysis_summary`.\n"
         "2. Each insight's `statement` matches the value of its `metric_key` in `analysis_summary` and has "
-        "a confidence tag and `supporting_postings`.\n"
-        "3. `summary` is 2-3 sentences; `hiring_outlook` has one rating and a one-line reason; "
-        "`recommendations` include title, salary_band (or explicit non-disclosed note if sample_count==0), and top_skills.\n"
-        "4. `run_notes` list Q&A, postings_analysed, and assumptions; no personal data or unsupported claims exist.\n"
+        "a confidence tag, `confidence_rule`, `posting_ids` (when backed by postings), and `supporting_postings`.\n"
+        "3. `summary` is 2-3 sentences; `hiring_outlook` has one rating, a one-line reason, >= 2 valid `signals_used`, "
+        "and high volume + fragmented employers is not inflated to 'Hard to fill' without >= 2 scarcity signals.\n"
+        "4. `recommendations.salary_band` matches Q1..Q3 (`p25..p75`) when disclosed.\n"
+        "5. `run_notes` list Q&A, postings_analysed, and assumptions; no personal data or unsupported claims exist.\n"
         "Set `passes=true` only if all checks hold."
     )
 
@@ -409,14 +525,44 @@ def output_guard_node(
             f"Output guard degraded gracefully ({type(exc).__name__}); proceeding with calibrated brief."
         ]))
         updated_notes = brief.run_notes.model_copy(update={"warnings": updated_warnings})
+        has_det_fail = bool(det_schema_issues or det_invalid_outlook)
         return {
             "brief": brief.model_copy(update={"run_notes": updated_notes}),
             "output_audit": OutputAudit(
-                passes=True,
-                schema_issues=[f"Audit skipped due to {type(exc).__name__}"],
+                passes=not has_det_fail,
+                schema_issues=det_schema_issues + [f"Audit LLM skipped due to {type(exc).__name__}"],
+                missing_posting_ids=det_missing_posting_ids,
+                missing_confidence_rule=det_missing_confidence_rule,
+                salary_band_not_iqr=det_salary_not_iqr,
+                invalid_outlook_signals=det_invalid_outlook,
             ),
             "warnings": updated_warnings,
         }
+
+    # Merge deterministic structural & outlook checks into LLM audit result.
+    merged_schema_issues = list(dict.fromkeys(list(audit.schema_issues) + det_schema_issues))
+    merged_invalid_outlook = list(dict.fromkeys(list(audit.invalid_outlook_signals) + det_invalid_outlook))
+    merged_missing_ids = audit.missing_posting_ids or det_missing_posting_ids
+    merged_missing_rule = audit.missing_confidence_rule or det_missing_confidence_rule
+    merged_not_iqr = audit.salary_band_not_iqr or det_salary_not_iqr
+    final_passes = bool(
+        audit.passes
+        and not merged_schema_issues
+        and not merged_invalid_outlook
+        and not merged_missing_ids
+        and not merged_missing_rule
+        and not merged_not_iqr
+    )
+    audit = audit.model_copy(
+        update={
+            "passes": final_passes,
+            "schema_issues": merged_schema_issues,
+            "missing_posting_ids": merged_missing_ids,
+            "missing_confidence_rule": merged_missing_rule,
+            "salary_band_not_iqr": merged_not_iqr,
+            "invalid_outlook_signals": merged_invalid_outlook,
+        }
+    )
 
     if audit.passes:
         return {"output_audit": audit}

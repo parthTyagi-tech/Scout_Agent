@@ -81,6 +81,24 @@ CONFIDENCE_MEDIUM_MIN_POSTINGS: int = 10
 CONFIDENCE_HIGH_MIN_CONSISTENCY: float = 0.70  # >= 70% agreement / low spread required for High
 CONFIDENCE_MIXED_MIN_CONSISTENCY: float = 0.40  # < 40% consistency drops confidence to Low
 
+# Employer concentration & leader thresholds (Fix Plan F3, Amendment B2):
+# A fragmented market (low top-5 share) or narrow #1-vs-#2 lead cannot carry a High leader claim.
+EMPLOYER_TOP5_CONCENTRATED_PCT: float = 50.0   # >= 50% share across top 5 employers = concentrated
+EMPLOYER_TOP5_MODERATE_PCT: float = 25.0       # 25%..49.9% = moderate; < 25% = fragmented
+EMPLOYER_LEADER_MIN_SHARE_PCT: float = 15.0    # #1 employer share >= 15% required to avoid Low leader cap
+EMPLOYER_LEADER_MIN_GAP_PCT: float = 5.0       # #1 vs #2 lead >= 5.0 pp required to avoid Low leader cap
+
+# Recency confidence thresholds (Amendment B3):
+# 7-day velocity insight earns High only when n >= 30 AND >= 70% of dated postings fall within 7 days.
+RECENCY_7D_HIGH_MIN_SHARE_PCT: float = 70.0
+RECENCY_7D_MIXED_MIN_SHARE_PCT: float = 40.0
+
+# Demand-side proxy thresholds used to judge whether HiringOutlook='Hard to fill' has >= 2 supporting signals (A3/F4).
+OUTLOOK_HIGH_RECENCY_7D_PCT: float = 50.0      # >= 50% posted in 7 days indicates active urgency/churn
+OUTLOOK_DOMINANT_SKILL_PCT: float = 65.0       # >= 65% concentration in core skill indicates tight gating
+OUTLOOK_HIGH_SKILL_BREADTH: int = 8            # >= 8 distinct top canonical skills indicates broad stack ask
+OUTLOOK_LOW_PAY_DISCLOSURE_PCT: float = 20.0   # <= 20% disclosed pay signals opaque compensation market
+
 # Standard full-time calendar multipliers applied deterministically ONLY after
 # the cheap LLM classifies each posting's salary period.
 WORK_HOURS_PER_YEAR: int = 2080  # 40 hours/week * 52 weeks

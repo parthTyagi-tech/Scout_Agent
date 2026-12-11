@@ -255,6 +255,7 @@ def replay_cached_analysis(cache_key_or_path: str | Path | None = None) -> dict[
         prefilter_irrelevant_ids=cached["prefilter_irrelevant_ids"],
         market_counts_by_query=cached["market_counts_by_query"],
         market_total_openings=cached["market_total_openings"],
+        warnings=cached.get("warnings"),
     )
     cached["analysis_summary"] = summary
     cached["postings_analysed"] = summary.relevant_postings

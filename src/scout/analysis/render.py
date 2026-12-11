@@ -10,12 +10,15 @@ from scout.state import AgentState
 
 
 def _format_salary_band(brief: MarketBrief) -> str:
-    """Format recommended salary band cleanly, or disclose absence of pay data."""
+    """Format recommended Q1-Q3 salary band with sample size n and caveats cleanly."""
     band = brief.recommendations.salary_band
     if band.min is None or band.max is None:
         note = band.note or "Not disclosed in fetched postings"
-        return f"Not disclosed ({note})"
-    return f"{band.currency} {band.min:,.0f} - {band.max:,.0f} ({band.period})"
+        return f"Not disclosed (n=0; {note})"
+    base = f"{band.currency} {band.min:,.0f} - {band.max:,.0f} ({band.period}, Q1-Q3 IQR, n={band.sample_count})"
+    if band.context_min is not None and band.context_max is not None:
+        base += f" [full range context: {band.currency} {band.context_min:,.0f} - {band.context_max:,.0f}]"
+    return base
 
 
 def render_brief_markdown(
@@ -35,6 +38,8 @@ def render_brief_markdown(
         "",
         "## Hiring Outlook",
         f"**{brief.hiring_outlook.rating}** — {brief.hiring_outlook.reason}",
+        f"- **Signals Used:** {', '.join(brief.hiring_outlook.signals_used)}",
+        f"- **Outlook Limitation:** {brief.hiring_outlook.limitations_note}",
         "",
         "## Key Market Insights",
         "| Insight | Confidence | Supporting Postings (n) | Evidence |",
@@ -53,7 +58,7 @@ def render_brief_markdown(
             "",
             "## Recommendations",
             f"- **Suggested Job Title:** {brief.recommendations.suggested_job_title}",
-            f"- **Recommended Salary Band:** {_format_salary_band(brief)}",
+            f"- **Recommended Salary Band (Q1-Q3):** {_format_salary_band(brief)}",
             f"- **Top Skills to Lead With:** {', '.join(brief.recommendations.top_skills)}",
             "",
             "## Computed Market Metrics",
@@ -67,13 +72,18 @@ def render_brief_markdown(
     if stats.sample_count > 0 and stats.median is not None:
         lines.append(
             f"- **Compensation ({stats.currency}, {stats.period}, n={stats.sample_count}, disclosure={stats.disclosure_share_pct}%):** "
-            f"Min {stats.min:,.0f} | P25 {stats.p25:,.0f} | Median {stats.median:,.0f} | P75 {stats.p75:,.0f} | Max {stats.max:,.0f}"
+            f"P25 (Q1) {stats.p25:,.0f} | Median {stats.median:,.0f} | P75 (Q3) {stats.p75:,.0f} "
+            f"(Min {stats.min:,.0f} - Max {stats.max:,.0f} context)"
         )
     else:
         lines.append(
             f"- **Compensation ({stats.currency}, disclosure={stats.disclosure_share_pct}%):** "
             f"Not disclosed ({stats.note or 'No plausible non-predicted salary data'})"
         )
+    if brief.recommendations.salary_band.small_sample_caveat:
+        lines.append(f"- **Compensation Sample Caveat:** {brief.recommendations.salary_band.small_sample_caveat}")
+    if brief.recommendations.salary_band.selection_bias_note:
+        lines.append(f"- **Compensation Bias Caveat:** {brief.recommendations.salary_band.selection_bias_note}")
 
     if summary.top_skills:
         skills_text = ", ".join(
@@ -83,7 +93,11 @@ def render_brief_markdown(
 
     if summary.top_employers:
         emp_text = ", ".join(f"{e.employer} ({e.count})" for e in summary.top_employers)
-        lines.append(f"- **Top Hiring Employers:** {emp_text}")
+        lines.append(
+            f"- **Employer Concentration (n={summary.employers_sample_size}, structure={summary.employer_market_structure}):** "
+            f"Top 5 hold {summary.top_5_employers_share_pct}% (#1 share {summary.top_employer_share_pct}%, "
+            f"lead gap {summary.employer_leader_gap_pct}pp) — {emp_text}"
+        )
 
     lines.extend(["", "## Run Notes"])
     lines.append(
