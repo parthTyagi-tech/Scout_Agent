@@ -1,0 +1,25 @@
+# Environment variables & secrets (never commit .env)
+.env
+.env.*
+!.env.example
+
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Test & tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Assessment PDF & any local PDFs
+*.pdf
+Joveo_Talent_Agent_Assessment.pdf
