@@ -343,6 +343,7 @@ def _build_chat_model(
     provider_name: str,
     temperature: float,
     role: str = "unknown",
+    api_key_override: str | None = None,
     callbacks: list[BaseCallbackHandler] | None = None,
 ) -> BaseChatModel:
     """Instantiate a provider-agnostic LangChain chat model via init_chat_model."""
@@ -361,9 +362,13 @@ def _build_chat_model(
         init_kwargs["max_retries"] = config.LLM_SDK_MAX_RETRIES
     if spec.base_url:
         init_kwargs["base_url"] = spec.base_url
-        api_key = (os.getenv(spec.api_key_env) or "").strip()
-        if api_key:
-            init_kwargs["api_key"] = api_key
+    effective_key = api_key_override or (os.getenv(spec.api_key_env) or "").strip() or None
+    if effective_key:
+        if spec.langchain_provider == "google_genai":
+            if api_key_override:
+                init_kwargs["google_api_key"] = api_key_override
+        elif spec.base_url or api_key_override:
+            init_kwargs["api_key"] = effective_key
     return init_chat_model(**init_kwargs)
 
 
@@ -377,6 +382,7 @@ def get_llm(
         provider_name=config.LLM_PROVIDER,
         temperature=temperature,
         role="main",
+        api_key_override=config.MAIN_LLM_API_KEY,
         callbacks=callbacks,
     )
 
@@ -391,6 +397,7 @@ def get_cheap_llm(
         provider_name=config.CHEAP_LLM_PROVIDER,
         temperature=temperature,
         role="cheap",
+        api_key_override=config.CHEAP_LLM_API_KEY,
         callbacks=callbacks,
     )
 
@@ -405,5 +412,6 @@ def get_fallback_llm(
         provider_name=config.FALLBACK_LLM_PROVIDER,
         temperature=temperature,
         role="fallback",
+        api_key_override=config.FALLBACK_LLM_API_KEY,
         callbacks=callbacks,
     )

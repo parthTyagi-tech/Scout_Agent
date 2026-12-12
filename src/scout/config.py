@@ -273,3 +273,9 @@ ANTHROPIC_API_KEY: str | None = os.getenv("ANTHROPIC_API_KEY")
 OPENAI_API_KEY: str | None = os.getenv("OPENAI_API_KEY")
 GROQ_API_KEY: str | None = os.getenv("GROQ_API_KEY")
 DEEPSEEK_API_KEY: str | None = os.getenv("DEEPSEEK_API_KEY")
+
+# Optional per-tier API key overrides so each role (main/cheap/fallback) can use
+# a dedicated free-tier key and isolated rate-limit quota without code changes.
+MAIN_LLM_API_KEY: str | None = (os.getenv("MAIN_LLM_API_KEY") or "").strip() or None
+CHEAP_LLM_API_KEY: str | None = (os.getenv("CHEAP_LLM_API_KEY") or "").strip() or None
+FALLBACK_LLM_API_KEY: str | None = (os.getenv("FALLBACK_LLM_API_KEY") or "").strip() or None
