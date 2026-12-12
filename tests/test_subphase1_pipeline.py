@@ -441,12 +441,24 @@ def test_per_tier_caps_role_tracking_and_exception_fallback_classification(monke
     class _RateLimitErr(Exception):
         status_code = 429
 
+    class _BadReqErr(Exception):
+        status_code = 400
+
+    class LengthFinishReasonError(Exception):
+        status_code = 200
+
     class _ServerErr(Exception):
         def __init__(self) -> None:
             self.response = type("Resp", (), {"status_code": 503})()
 
     # Deliberately omit misleading strings — classification uses status_code / type only.
     assert classify_exception_reason(_RateLimitErr("opaque text")) == ("rate_or_tpm_limit", "_RateLimitErr", 429)
+    assert classify_exception_reason(_BadReqErr("opaque text")) == ("invalid_request_or_schema_rejected", "_BadReqErr", 400)
+    assert classify_exception_reason(LengthFinishReasonError("opaque")) == (
+        "output_token_limit_truncated",
+        "LengthFinishReasonError",
+        200,
+    )
     assert classify_exception_reason(_ServerErr()) == ("provider_server_error", "_ServerErr", 503)
     assert classify_exception_reason(TimeoutError("x")) == ("network_or_timeout", "TimeoutError", None)
 
@@ -482,3 +494,81 @@ def test_per_tier_caps_role_tracking_and_exception_fallback_classification(monke
             [],
             use_main_model=True,
         )
+
+
+def test_http_400_and_length_error_escalate_immediately_without_primary_retries() -> None:
+    """HTTP 400 and LengthFinishReasonError switch to fallback after 1 primary attempt, not 3."""
+    get_usage_tracker().reset()
+
+    class LengthFinishReasonError(Exception):
+        status_code = 200
+
+    class _FailingPrimary:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def with_structured_output(self, _schema):
+            outer = self
+
+            class _Bound:
+                def invoke(self, _msgs):
+                    outer.calls += 1
+                    raise LengthFinishReasonError("truncated")
+
+            return _Bound()
+
+    class _WorkingFallback:
+        def with_structured_output(self, _schema):
+            class _Bound:
+                def invoke(self, _msgs):
+                    return SkillCanonicalisation(
+                        mappings=[SkillAliasMapping(raw_skill="SQL", canonical_skill="SQL")]
+                    )
+
+            return _Bound()
+
+    primary = _FailingPrimary()
+    warnings_out: list[str] = []
+    res = invoke_structured_with_fallback(
+        SkillCanonicalisation,
+        [],
+        llm_override=primary,
+        fallback_llm_override=_WorkingFallback(),
+        warnings_out=warnings_out,
+    )
+    assert primary.calls == 1  # Escalated immediately without wasted retry attempts
+    assert res.mappings[0].canonical_skill == "SQL"
+    assert any("output_token_limit_truncated" in w for w in warnings_out)
+
+
+def test_dedupe_warning_labels_candidates_not_final_relevant() -> None:
+    """Pre-filter sparse warning labels candidates distinctly from extraction relevant_analysed."""
+    p = _make_posting("cand-1")
+
+    class _RelLLM:
+        def with_structured_output(self, _schema):
+            class _Bound:
+                def invoke(self, _msgs):
+                    return RelevanceBatch(
+                        decisions=[
+                            RelevanceDecision(
+                                posting_id="cand-1",
+                                is_relevant=True,
+                                reason="Matches role",
+                            )
+                        ]
+                    )
+
+            return _Bound()
+
+    out = dedupe_node(
+        {
+            "raw_request": "Data Analyst, Bangalore",
+            "postings": [p],
+            "all_fetched_postings": [p],
+            "raw_posting_count": 1,
+            "retry_count": config.MAX_BROADEN_RETRIES,
+        },
+        llm_override=_RelLLM(),
+    )
+    assert any("candidate posting(s)" in w.lower() and "relevant posting(s)" not in w.lower() for w in out["warnings"])

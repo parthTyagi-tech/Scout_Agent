@@ -154,17 +154,21 @@ def analyse_batch_node(
             # Continue processing remaining chunks, then retry failed postings in smaller chunks.
             continue
 
-    # Retry pass for omitted or failed posting IDs in smaller chunks, then fallback (F1).
+    # Retry omitted/failed IDs directly on fallback when available to avoid double primary latency.
     missing_postings = [p for p in batch_postings if p.id not in extracted_by_id]
     if missing_postings and not cap_reached:
         retry_size = max(1, config.EXTRACTION_RETRY_CHUNK_SIZE)
+        retry_model = (
+            (fallback_llm_override or get_fallback_llm())
+            if (llm_override is None or fallback_llm_override is not None)
+            else llm_override
+        )
         for start in range(0, len(missing_postings), retry_size):
             sub_batch = missing_postings[start : start + retry_size]
             missing_ids_list = [p.id for p in sub_batch]
             retry_prompt = (
                 f"{system_prompt}\n"
-                f"CRITICAL RETRY: You previously missed posting_id(s) {missing_ids_list}. "
-                "Return one PostingExtraction for EVERY listed posting_id."
+                f"CRITICAL RETRY: Return one PostingExtraction for EVERY listed posting_id: {missing_ids_list}."
             )
             payload_text = _serialize_extraction_items(sub_batch)
             try:
@@ -172,8 +176,8 @@ def analyse_batch_node(
                     BatchAnalysis,
                     [SystemMessage(content=retry_prompt), HumanMessage(content=payload_text)],
                     use_main_model=False,
-                    llm_override=llm_override,
-                    fallback_llm_override=fallback_llm_override,
+                    llm_override=retry_model,
+                    fallback_llm_override=retry_model,
                 )
                 valid_ids = set(missing_ids_list)
                 for ext in retry_output.extractions:
@@ -186,34 +190,6 @@ def analyse_batch_node(
                 break
             except RuntimeError:
                 continue
-
-        still_missing = [p for p in missing_postings if p.id not in extracted_by_id]
-        if still_missing and not cap_reached and (llm_override is None or fallback_llm_override is not None):
-            fallback_model = fallback_llm_override or get_fallback_llm()
-            for start in range(0, len(still_missing), retry_size):
-                sub_batch = still_missing[start : start + retry_size]
-                sub_ids = [p.id for p in sub_batch]
-                rescue_prompt = (
-                    f"{system_prompt}\n"
-                    f"FINAL FALLBACK EXTRACTION: Return one PostingExtraction for each of {sub_ids}."
-                )
-                payload_text = _serialize_extraction_items(sub_batch)
-                try:
-                    rescue_output = invoke_structured_with_fallback(
-                        BatchAnalysis,
-                        [SystemMessage(content=rescue_prompt), HumanMessage(content=payload_text)],
-                        use_main_model=False,
-                        llm_override=fallback_model,
-                        fallback_llm_override=fallback_model,
-                    )
-                    valid_ids = set(sub_ids)
-                    for ext in rescue_output.extractions:
-                        if ext.posting_id in valid_ids:
-                            extracted_by_id[ext.posting_id] = ext
-                except LLMAuthError:
-                    raise
-                except (CallCapExceededError, RuntimeError):
-                    break
 
     return {"batch_results": list(extracted_by_id.values())}
 

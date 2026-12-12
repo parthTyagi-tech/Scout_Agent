@@ -114,7 +114,7 @@ class ModelUsageTracker(BaseCallbackHandler):
             entry.total_tokens += total_tokens
             self._role_calls[role] = self._role_calls.get(role, 0) + 1
             live_line = self._format_live_counter_locked(label=f"{role}:{model_name}")
-        print(live_line)
+        print(live_line, flush=True)
 
     def _extract_model_name(self, response: LLMResult, run_id: Any) -> str:
         llm_output = response.llm_output or {}
@@ -189,7 +189,7 @@ class ModelUsageTracker(BaseCallbackHandler):
             self._adzuna_calls += 1
             live_line = self._format_live_counter_locked(label="adzuna")
             count = self._adzuna_calls
-        print(live_line)
+        print(live_line, flush=True)
         return count
 
     def record_fallback_event(
@@ -352,6 +352,11 @@ def _build_chat_model(
         "temperature": temperature,
         "callbacks": active_callbacks,
     }
+    if spec.langchain_provider in ("openai", "anthropic"):
+        init_kwargs["timeout"] = config.LLM_TIMEOUT_SECONDS
+        init_kwargs["max_retries"] = config.LLM_SDK_MAX_RETRIES
+    elif spec.langchain_provider == "google_genai":
+        init_kwargs["request_timeout"] = config.LLM_TIMEOUT_SECONDS
     if spec.base_url:
         init_kwargs["base_url"] = spec.base_url
         api_key = (os.getenv(spec.api_key_env) or "").strip()

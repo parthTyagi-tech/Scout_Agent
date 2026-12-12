@@ -50,10 +50,14 @@ def classify_exception_reason(exc: BaseException) -> tuple[str, str, int | None]
     status = extract_http_status_code(exc)
     if status in (401, 403):
         return "auth_error", exc_type, status
+    if status == 400:
+        return "invalid_request_or_schema_rejected", exc_type, status
     if status == 413:
         return "payload_too_large", exc_type, status
     if status == 429:
         return "rate_or_tpm_limit", exc_type, status
+    if exc_type == "LengthFinishReasonError":
+        return "output_token_limit_truncated", exc_type, status
     if status is not None and 500 <= status < 600:
         return "provider_server_error", exc_type, status
     if isinstance(exc, ValidationError):
@@ -69,8 +73,10 @@ def _is_auth_error(exc: Exception) -> bool:
 
 
 def _is_quota_or_size_error(exc: Exception) -> bool:
-    """Detect HTTP 413 (payload too large) or 429 (rate/TPM limit) to escalate immediately."""
-    return extract_http_status_code(exc) in (413, 429)
+    """Detect HTTP 400/413/429 or LengthFinishReasonError to escalate immediately without retries."""
+    if extract_http_status_code(exc) in (400, 413, 429):
+        return True
+    return type(exc).__name__ == "LengthFinishReasonError"
 
 
 def enforce_llm_tier_cap(role: str) -> None:

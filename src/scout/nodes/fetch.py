@@ -383,9 +383,9 @@ def dedupe_node(
             )
         else:
             warnings.append(
-                f"Sparse market evidence: only {len(relevant_ids)} relevant posting(s) found "
-                f"after {retry_count} broaden retries (target threshold: {config.MIN_POSTINGS_ENOUGH}); "
-                "proceeding with available postings."
+                f"Sparse market evidence at fetch pre-filter: {len(relevant_ids)} candidate posting(s) "
+                f"passed screening after {retry_count} broaden retries (target threshold: {config.MIN_POSTINGS_ENOUGH}); "
+                "sending candidates to detailed extraction."
             )
 
     return {

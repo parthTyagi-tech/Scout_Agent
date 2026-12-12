@@ -145,8 +145,16 @@ def test_normal_fetch_via_bind_tools_meets_threshold_without_broadening() -> Non
             ),
             RelevanceBatch: deque(
                 [
-                    RelevanceBatch(decisions=relevance_decisions[: config.RELEVANCE_CHECK_BATCH_SIZE]),
-                    RelevanceBatch(decisions=relevance_decisions[config.RELEVANCE_CHECK_BATCH_SIZE :]),
+                    RelevanceBatch(
+                        decisions=relevance_decisions[
+                            i : i + config.RELEVANCE_CHECK_BATCH_SIZE
+                        ]
+                    )
+                    for i in range(
+                        0,
+                        len(relevance_decisions),
+                        config.RELEVANCE_CHECK_BATCH_SIZE,
+                    )
                 ]
             ),
         },
