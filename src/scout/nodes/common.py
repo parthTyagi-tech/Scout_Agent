@@ -170,6 +170,8 @@ def invoke_structured_with_fallback(
         exception_type=exc_type,
         status_code=status_code,
         reason_code=reason_code,
+        primary_model=config.LLM_MODEL if use_main_model else config.CHEAP_LLM_MODEL,
+        fallback_model=config.FALLBACK_LLM_MODEL,
     )
 
     if warnings_out is not None:

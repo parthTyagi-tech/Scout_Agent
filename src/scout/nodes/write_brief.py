@@ -150,18 +150,78 @@ def _build_data_quality_section(
     )
 
 
+def _build_intent_and_scope(
+    state: AgentState,
+    summary: AnalysisSummary,
+    rel_postings: list[Posting] | None = None,
+) -> tuple[str, str]:
+    """Build distinct labels for Original User Intent vs Actual Retrieval Scope (Sec 5)."""
+    orig_role = str(state.get("original_role") or state.get("role") or state.get("raw_request") or "Target Role").strip()
+    orig_sen = str(state.get("original_seniority") or state.get("seniority") or "").strip()
+    orig_loc = str(state.get("original_location") or state.get("location") or "Target Location").strip()
+    work_mode = str(state.get("work_mode") or "").strip()
+
+    if orig_sen and orig_sen.casefold() not in orig_role.casefold():
+        role_phrase = f"{orig_sen} {orig_role}"
+    else:
+        role_phrase = orig_role
+    intent = f"{role_phrase} in {orig_loc}"
+    if work_mode:
+        intent += f" ({work_mode})"
+
+    search_plan = state.get("search_plan")
+    variants = list(getattr(search_plan, "title_variants", None) or [])
+    plan_loc = str(getattr(search_plan, "location", None) or state.get("location") or orig_loc).strip()
+    window_days = getattr(search_plan, "date_range_days", None)
+
+    queried_locs: list[str] = []
+    for item in summary.market_query_details:
+        loc_val = str(item.location or "").strip()
+        if loc_val and loc_val not in queried_locs:
+            queried_locs.append(loc_val)
+
+    posting_locs = sorted({p.location.strip() for p in (rel_postings or []) if p.location and p.location.strip()})
+    scope_parts: list[str] = []
+    if variants:
+        scope_parts.append(f"title variants searched: {', '.join(variants)}")
+    if plan_loc:
+        scope_parts.append(f"target search scope: {plan_loc}")
+    if queried_locs:
+        scope_parts.append(f"Adzuna API `where` parameter(s) executed: {', '.join(queried_locs)}")
+    if window_days is not None:
+        scope_parts.append(f"search window: last {window_days} days")
+    if posting_locs:
+        shown = ", ".join(posting_locs[:5])
+        suffix = f" (+{len(posting_locs) - 5} more)" if len(posting_locs) > 5 else ""
+        scope_parts.append(f"analysed posting locations: {shown}{suffix}")
+
+    scope = "; ".join(scope_parts) if scope_parts else f"{orig_role} in {plan_loc or orig_loc}"
+    return intent, scope
+
+
 def _attach_brief_metadata(
     brief: MarketBrief,
     state: AgentState,
     summary: AnalysisSummary,
 ) -> MarketBrief:
-    """Embed single-source metrics_summary and data_quality directly onto MarketBrief (F8, F9)."""
-    role = str(state.get("role") or brief.role or brief.recommendations.suggested_job_title)
-    location = str(state.get("location") or brief.location or "Target Location")
+    """Embed single-source metrics_summary, intent/scope, and data_quality onto MarketBrief (F8, F9)."""
+    role = str(state.get("original_role") or state.get("role") or brief.role or brief.recommendations.suggested_job_title)
+    search_plan = state.get("search_plan")
+    location = str(
+        getattr(search_plan, "location", None)
+        or state.get("location")
+        or state.get("original_location")
+        or brief.location
+        or "Target Location"
+    )
+    rel_postings, _ = _relevant_postings_from_state(state)
+    intent, scope = _build_intent_and_scope(state, summary, rel_postings)
     return brief.model_copy(
         update={
             "role": role,
             "location": location,
+            "original_user_intent": intent,
+            "actual_retrieval_scope": scope,
             "metrics_summary": summary,
             "data_quality": _build_data_quality_section(state, summary),
             "retry_count": int(state.get("retry_count", 0)),
@@ -259,7 +319,14 @@ def _build_run_notes(state: AgentState, summary: AnalysisSummary) -> tuple[RunNo
     """Construct transparent RunNotes directly from state and computed counts."""
     qa_history = list(state.get("questions_asked_and_answers", []))
     assumptions = list(state.get("assumptions", []))
-    warnings = list(state.get("warnings", []))
+    raw_warnings = list(state.get("warnings", []))
+    # Drop interim or legacy sparse warnings so final report states only exact post-extraction count (Sec 3).
+    warnings = [
+        w
+        for w in raw_warnings
+        if not w.startswith("Sparse market evidence")
+        and "fewer postings than target; continued with what we had" not in w.lower()
+    ]
     retry_count = int(state.get("retry_count", 0))
     broadened = list(state.get("broadened", []))
     fetch_errors = list(state.get("fetch_errors", []))
@@ -268,12 +335,11 @@ def _build_run_notes(state: AgentState, summary: AnalysisSummary) -> tuple[RunNo
         retry_count >= config.MAX_BROADEN_RETRIES
         and summary.relevant_postings < config.MIN_POSTINGS_ENOUGH
     ):
-        shortfall_msg = "fewer postings than target; continued with what we had"
-        if not any(shortfall_msg in w.lower() for w in warnings):
-            warnings.append(
-                f"{shortfall_msg} ({summary.relevant_postings} relevant vs "
-                f"target threshold {config.MIN_POSTINGS_ENOUGH} after {retry_count} retries)."
-            )
+        warnings.append(
+            f"Sparse market evidence: only {summary.relevant_postings} relevant postings found after "
+            f"{retry_count} broadening retries (target threshold: {config.MIN_POSTINGS_ENOUGH}); "
+            "fewer postings than target; continued with what we had."
+        )
 
     if fetch_errors:
         joined_errs = "; ".join(fetch_errors[:3])
@@ -336,12 +402,15 @@ def _build_deterministic_minimal_brief(
                 statement=f"Insufficient data: 0 relevant postings found for {role} in {location}.",
                 confidence="Low",
                 supporting_postings=0,
+                evidence_n=0,
+                sample_n=0,
                 evidence=f"relevant_postings = 0 (total_fetched = {summary.total_fetched})",
                 metric_key="relevant_postings",
             )
         ]
         outlook = HiringOutlook(
             rating="Hard to fill",
+            classification_label="Provisional demand-side classification",
             reason="Thin data: zero relevant postings found after search broadening.",
             signals_used=["posting_volume", "pay_disclosure_share_pct"],
             limitations_note=FIXED_OUTLOOK_LIMITATIONS_NOTE,
@@ -357,6 +426,8 @@ def _build_deterministic_minimal_brief(
                 statement=f"Analysed {summary.relevant_postings} relevant posting(s) out of {summary.total_fetched} fetched.",
                 confidence=ev_vol.confidence,
                 supporting_postings=ev_vol.n,
+                evidence_n=ev_vol.n,
+                sample_n=ev_vol.sample_n,
                 evidence=f"relevant_postings = {summary.relevant_postings}",
                 metric_key="relevant_postings",
                 confidence_rule=ev_vol.rule,
@@ -369,6 +440,8 @@ def _build_deterministic_minimal_brief(
                     statement=f"Median annual pay is {stats.currency} {stats.median:,.0f} across {stats.sample_count} disclosed postings (Q1-Q3: {stats.p25:,.0f}-{stats.p75:,.0f}).",
                     confidence=ev_sal.confidence,
                     supporting_postings=ev_sal.n,
+                    evidence_n=ev_sal.n,
+                    sample_n=ev_sal.sample_n,
                     evidence=f"salary_stats.median = {stats.median}, Q1={stats.p25}, Q3={stats.p75} (n={stats.sample_count})",
                     metric_key="salary_stats.median",
                     confidence_rule=ev_sal.rule,
@@ -381,6 +454,8 @@ def _build_deterministic_minimal_brief(
                     statement="Compensation is not disclosed in the analysed postings.",
                     confidence="Low",
                     supporting_postings=ev_disc.n,
+                    evidence_n=ev_disc.n,
+                    sample_n=ev_disc.sample_n,
                     evidence="salary_stats.sample_count = 0",
                     metric_key="salary_stats.disclosure_share_pct",
                     confidence_rule=ev_disc.rule,
@@ -388,6 +463,7 @@ def _build_deterministic_minimal_brief(
             )
         outlook = HiringOutlook(
             rating="Competitive" if summary.relevant_postings >= config.CONFIDENCE_MEDIUM_MIN_POSTINGS else "Hard to fill",
+            classification_label="Provisional demand-side classification",
             reason=(
                 "Demand reflects thin data with limited posting volume."
                 if summary.relevant_postings < config.CONFIDENCE_MEDIUM_MIN_POSTINGS
@@ -439,9 +515,13 @@ def write_brief_node(
             "warnings": synced_warnings,
         }
 
+    rel_postings_for_scope, _ = _relevant_postings_from_state(state)
+    intent_text, scope_text = _build_intent_and_scope(state, summary, rel_postings_for_scope)
     input_payload = {
         "role": role,
         "location": location,
+        "original_user_intent": intent_text,
+        "actual_retrieval_scope": scope_text,
         "seniority": state.get("seniority"),
         "work_mode": state.get("work_mode"),
         "analysis_summary": summary.model_dump(mode="json"),
@@ -459,21 +539,24 @@ def write_brief_node(
         "STRICT GROUNDING RULES:\n"
         "- Use ONLY numbers, employers, and skills verbatim from `analysis_summary` and `outlook_signals`. "
         "NEVER invent counts, salaries, percentages, or employer names.\n"
-        "- `summary`: Write 2 to 3 clear sentences summarizing the market for this role and location, "
-        "distinguishing API-reported open postings, candidates sent to extraction (`pipeline_counts.sent_to_extraction`), "
-        "and final analysed relevant postings (`pipeline_counts.relevant_analysed` = `analysis_summary.relevant_postings`).\n"
-        "- `insights`: Provide 3 to 6 concrete insights. Each Insight MUST set `metric_key` to a real "
-        "field of `analysis_summary` (such as 'market_total_openings', 'relevant_postings', 'salary_stats.median', "
-        "'salary_stats.disclosure_share_pct', 'top_skills', 'employer_concentration', "
-        "'posted_last_7_days_share_pct', 'posting_age_median_days'), "
-        "cite the exact computed figure in `evidence`, and set `supporting_postings`. "
-        "For employers, report concentration (top-5 share / fragmented vs concentrated) instead of claiming a weak leader. "
-        "Do NOT write trivial tautological insights such as 100% posted within the plan's own 30-day date filter.\n"
+        "- `summary`: Write 2 to 3 clear sentences summarizing the market, explicitly distinguishing "
+        "`original_user_intent` from `actual_retrieval_scope`, and distinguishing API-reported search counts, "
+        "candidates sent to extraction (`pipeline_counts.sent_to_extraction`), and final relevant analysed postings "
+        "(`pipeline_counts.relevant_analysed` = `analysis_summary.relevant_postings`).\n"
+        "- `insights`: Provide 4 to 6 concrete insights. Each Insight MUST set `metric_key` to a real "
+        "field of `analysis_summary`: e.g. 'market_total_openings' (API-reported count for `market_headline_query`), "
+        "'relevant_postings', 'salary_stats.median', 'salary_stats.disclosure_share_pct', "
+        "'top_skills.<SkillName>' (or 'top_skills'), 'employer_concentration', or 'posting_age_median_days'. "
+        "Cite the exact computed figure in `evidence`. For a specific skill insight, use `'top_skills.<ExactSkill>'` "
+        "so `evidence_n` matches that skill's exact posting count. "
+        "For employers, report concentration (top-5 share / fragmented vs concentrated) rather than claiming a weak leader. "
+        "Do NOT write trivial tautological insights such as 100% posted within the search window.\n"
         "- `recommendations`: Suggest a clear job title, lead with technical skills ONLY from "
         "`analysis_summary.top_skills` (excluding general competencies or the role name itself), and set `salary_band.min` = `salary_stats.p25` (Q1) "
         "and `salary_band.max` = `salary_stats.p75` (Q3) — NOT min/max extremes! If `sample_count == 0`, set "
         "`min=null` and `max=null` with an explicit note.\n"
-        "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill', provide a concise "
+        "- `hiring_outlook`: Choose EXACTLY ONE of 'Favourable', 'Competitive', or 'Hard to fill', set "
+        "`classification_label` to 'Provisional demand-side classification', provide a concise "
         "ONE-LINE `reason` citing computed signals, and set `signals_used` to at least 2 distinct key names from "
         "`outlook_signals`. High posting volume alone with fragmented employer hiring does NOT justify 'Hard to fill' "
         "unless supported by >= 2 tight-market signals in `hard_to_fill_supporting_signals`. "
@@ -528,8 +611,11 @@ def write_brief_node(
                 update={
                     "confidence": ev.confidence,
                     "supporting_postings": ev.n,
+                    "evidence_n": ev.n,
+                    "sample_n": ev.sample_n,
+                    "api_reported_count": ev.api_reported_count,
                     "confidence_rule": ev.rule,
-                    "posting_ids": ev.posting_ids or ins.posting_ids,
+                    "posting_ids": ev.posting_ids if ins.metric_key == "market_total_openings" else (ev.posting_ids or ins.posting_ids),
                 }
             )
         )
@@ -546,6 +632,8 @@ def write_brief_node(
                 statement=f"Analysed {summary.relevant_postings} relevant posting(s) out of {summary.total_fetched} fetched.",
                 confidence=ev_vol.confidence,
                 supporting_postings=ev_vol.n,
+                evidence_n=ev_vol.n,
+                sample_n=ev_vol.sample_n,
                 evidence=f"relevant_postings = {summary.relevant_postings}",
                 metric_key="relevant_postings",
                 posting_ids=ev_vol.posting_ids,
@@ -560,7 +648,10 @@ def write_brief_node(
         has_warnings=has_warnings,
     )
     calibrated_outlook = draft.hiring_outlook.model_copy(
-        update={"limitations_note": FIXED_OUTLOOK_LIMITATIONS_NOTE}
+        update={
+            "classification_label": "Provisional demand-side classification",
+            "limitations_note": FIXED_OUTLOOK_LIMITATIONS_NOTE,
+        }
     )
     final_assumptions = list(dict.fromkeys([*run_notes.assumptions, *filtered_trivial_notes]))
     final_notes = run_notes.model_copy(update={"assumptions": final_assumptions})
@@ -602,6 +693,8 @@ def _drop_flagged_insights(brief: MarketBrief, audit: OutputAudit, summary: Anal
                 ),
                 confidence=ev.confidence,
                 supporting_postings=ev.n,
+                evidence_n=ev.n,
+                sample_n=ev.sample_n,
                 evidence=f"relevant_postings = {summary.relevant_postings}",
                 metric_key="relevant_postings",
                 confidence_rule=ev.rule,
@@ -614,6 +707,7 @@ def _drop_flagged_insights(brief: MarketBrief, audit: OutputAudit, summary: Anal
         updated_outlook = brief.hiring_outlook.model_copy(
             update={
                 "rating": "Competitive",
+                "classification_label": "Provisional demand-side classification",
                 "reason": (
                     "Competition spans dispersed employers without >= 2 scarcity signals; "
                     "downgraded from Hard to fill after audit."
@@ -786,12 +880,54 @@ def output_guard_node(
     }
 
 
+def _run_independent_consistency_check(
+    brief: MarketBrief,
+    evidence_payload: dict,
+    brief_md: str,
+) -> tuple[bool, list[str]]:
+    """Run independent verification against evidence.json and confirm key metrics appear in Markdown (Sec 12)."""
+    import sys
+    from pathlib import Path
+
+    mismatches: list[str] = []
+    if list(evidence_payload.get("rows") or []):
+        try:
+            import verify_brief as _vb  # type: ignore[import-not-found]
+        except ImportError:
+            repo_root = str(Path(__file__).resolve().parents[3])
+            if repo_root not in sys.path:
+                sys.path.insert(0, repo_root)
+            try:
+                import verify_brief as _vb  # type: ignore[import-not-found]
+            except ImportError:
+                _vb = None
+        if _vb is not None:
+            ok_ev, ev_errs = _vb.verify_brief_data(brief.model_dump(mode="json"), evidence_payload)
+            if not ok_ev:
+                mismatches.extend(ev_errs)
+
+    summary = brief.metrics_summary
+    if summary is not None:
+        if summary.market_total_openings is not None and str(summary.market_total_openings) not in brief_md:
+            mismatches.append("brief.md missing market_total_openings figure.")
+        stats = summary.salary_stats
+        if stats.sample_count > 0 and stats.median is not None:
+            for val in (stats.p25, stats.median, stats.p75):
+                if val is not None and f"{val:,.0f}" not in brief_md:
+                    mismatches.append(f"brief.md missing salary figure {val:,.0f}.")
+        for s in summary.top_skills[:5]:
+            if s.skill not in brief_md:
+                mismatches.append(f"brief.md missing top skill '{s.skill}'.")
+
+    return len(mismatches) == 0, mismatches
+
+
 def render_and_save_node(
     state: AgentState,
     *,
     store: BaseStore = None,  # type: ignore[assignment]
 ) -> dict:
-    """Persist brief.json, render brief.md strictly from brief.json (F9), and write evidence.json (F7)."""
+    """Persist brief.json & evidence.json, validate consistency, and render brief.md strictly from JSON (F7, F9, Sec 12)."""
     brief = state.get("brief")
     summary = state.get("analysis_summary") or _fallback_empty_summary(state)
     if brief is None:
@@ -813,14 +949,27 @@ def render_and_save_node(
     enriched_brief = _attach_brief_metadata(brief, state, summary)
     thread_id = str(state.get("thread_id") or "default_thread")
 
-    # Write brief.json first, reload strictly from JSON, then render brief.md solely from that object (F9).
-    json_payload = enriched_brief.model_dump_json(indent=2)
-    single_source_brief = MarketBrief.model_validate_json(json_payload)
-    brief_md = render_brief_markdown(single_source_brief)
-    paths = save_brief_outputs(thread_id, single_source_brief, brief_md)
-
     evidence_payload = build_evidence_payload(state=state, summary=summary)
     evidence_path = save_evidence_json(thread_id, evidence_payload)
+
+    # Validate JSON, render Markdown from that object, and verify JSON-vs-evidence & JSON-vs-Markdown consistency.
+    single_source_brief = MarketBrief.model_validate_json(enriched_brief.model_dump_json(indent=2))
+    brief_md = render_brief_markdown(single_source_brief)
+    checks_ok, check_errs = _run_independent_consistency_check(single_source_brief, evidence_payload, brief_md)
+    if not checks_ok:
+        updated_warnings = list(dict.fromkeys([*single_source_brief.run_notes.warnings, *check_errs[:3]]))
+        updated_notes = single_source_brief.run_notes.model_copy(update={"warnings": updated_warnings})
+        single_source_brief = single_source_brief.model_copy(
+            update={"consistency_checks_passed": False, "run_notes": updated_notes}
+        )
+    else:
+        single_source_brief = single_source_brief.model_copy(
+            update={"consistency_checks_passed": True}
+        )
+
+    single_source_brief = MarketBrief.model_validate_json(single_source_brief.model_dump_json(indent=2))
+    brief_md = render_brief_markdown(single_source_brief)
+    paths = save_brief_outputs(thread_id, single_source_brief, brief_md)
     paths["evidence_json"] = str(evidence_path)
 
     return {

@@ -16,6 +16,7 @@ from typing import Any
 from scout import config
 from scout.analysis.metrics import compute_analysis_summary
 from scout.schemas import (
+    ApiQueryMatch,
     CurrencyDecision,
     LocationResolution,
     Posting,
@@ -67,6 +68,9 @@ def save_run_cache(cache_key: str, state: dict[str, Any]) -> Path:
         "run_timestamp": _dump_model_or_value(run_ts),
         "raw_request": state.get("raw_request", ""),
         "user_id": state.get("user_id", "default_user"),
+        "original_role": state.get("original_role") or state.get("role"),
+        "original_location": state.get("original_location") or state.get("location"),
+        "original_seniority": state.get("original_seniority") or state.get("seniority"),
         "role": state.get("role"),
         "location": state.get("location"),
         "seniority": state.get("seniority"),
@@ -74,6 +78,7 @@ def save_run_cache(cache_key: str, state: dict[str, Any]) -> Path:
         "currency": state.get("currency"),
         "location_resolution": _dump_model_or_value(state.get("location_resolution")),
         "currency_decision": _dump_model_or_value(state.get("currency_decision")),
+        "initial_search_plan": _dump_model_or_value(state.get("initial_search_plan")),
         "search_plan": _dump_model_or_value(state.get("search_plan")),
         "plan_approved": bool(state.get("plan_approved", False)),
         "plan_edits": state.get("plan_edits"),
@@ -88,6 +93,10 @@ def save_run_cache(cache_key: str, state: dict[str, Any]) -> Path:
         "prefilter_reasons": dict(state.get("prefilter_reasons", {})),
         "market_counts_by_query": dict(state.get("market_counts_by_query", {})),
         "market_total_openings": state.get("market_total_openings"),
+        "market_headline_query": state.get("market_headline_query") or "",
+        "market_headline_location": state.get("market_headline_location") or "",
+        "market_headline_date_range_days": state.get("market_headline_date_range_days"),
+        "market_query_details": _dump_model_or_value(state.get("market_query_details", [])),
         "batch_results": _dump_model_or_value(state.get("batch_results", [])),
         "extraction_failed_ids": list(state.get("extraction_failed_ids", [])),
         "salary_decisions": _dump_model_or_value(state.get("salary_decisions", [])),
@@ -172,6 +181,34 @@ def load_run_cache(cache_key_or_path: str | Path | None = None) -> dict[str, Any
         else None
     )
     plan = SearchPlan.model_validate(raw["search_plan"]) if raw.get("search_plan") else None
+    init_plan = (
+        SearchPlan.model_validate(raw["initial_search_plan"])
+        if raw.get("initial_search_plan")
+        else None
+    )
+    raw_adzuna = list(raw.get("raw_adzuna_responses", []))
+    raw_details = raw.get("market_query_details") or []
+    query_details: list[ApiQueryMatch] = []
+    if raw_details:
+        query_details = [ApiQueryMatch.model_validate(item) for item in raw_details]
+    else:
+        for idx, resp in enumerate(raw_adzuna):
+            q_str = str(resp.get("query") or "").strip()
+            if q_str and (resp.get("error") is None or int(resp.get("total_count") or 0) > 0):
+                query_details.append(
+                    ApiQueryMatch(
+                        query=q_str,
+                        location=str(resp.get("where") or ""),
+                        country_code=str(resp.get("country") or ""),
+                        date_range_days=int(resp.get("max_days_old") or (plan.date_range_days if plan else 30)),
+                        page=int(resp.get("page") or 1),
+                        total_count=int(resp.get("total_count") or 0),
+                        returned_count=int(resp.get("returned_count") or 0),
+                        fetched_at=str(resp.get("fetched_at") or raw.get("run_timestamp") or ""),
+                        is_initial_primary=(idx == 0),
+                        retry_step=int(resp.get("retry_step") or 0),
+                    )
+                )
 
     return {
         "cache_key": raw.get("cache_key", "cached_run"),
@@ -179,6 +216,9 @@ def load_run_cache(cache_key_or_path: str | Path | None = None) -> dict[str, Any
         "run_timestamp": run_timestamp,
         "raw_request": raw.get("raw_request", ""),
         "user_id": raw.get("user_id", "default_user"),
+        "original_role": raw.get("original_role") or raw.get("role"),
+        "original_location": raw.get("original_location") or raw.get("location"),
+        "original_seniority": raw.get("original_seniority") or raw.get("seniority"),
         "role": raw.get("role"),
         "location": raw.get("location"),
         "seniority": raw.get("seniority"),
@@ -186,10 +226,11 @@ def load_run_cache(cache_key_or_path: str | Path | None = None) -> dict[str, Any
         "currency": raw.get("currency"),
         "location_resolution": loc_res,
         "currency_decision": cur_dec,
+        "initial_search_plan": init_plan,
         "search_plan": plan,
         "plan_approved": bool(raw.get("plan_approved", False)),
         "plan_edits": raw.get("plan_edits"),
-        "raw_adzuna_responses": list(raw.get("raw_adzuna_responses", [])),
+        "raw_adzuna_responses": raw_adzuna,
         "all_fetched_postings": [
             Posting.model_validate(item) for item in raw.get("all_fetched_postings", [])
         ],
@@ -203,7 +244,15 @@ def load_run_cache(cache_key_or_path: str | Path | None = None) -> dict[str, Any
         "prefilter_irrelevant_ids": list(raw.get("prefilter_irrelevant_ids", [])),
         "prefilter_reasons": dict(raw.get("prefilter_reasons", {})),
         "market_counts_by_query": dict(raw.get("market_counts_by_query", {})),
-        "market_total_openings": raw.get("market_total_openings"),
+        "market_total_openings": (
+            query_details[0].total_count
+            if raw.get("market_headline_query", "") == "" and query_details
+            else raw.get("market_total_openings")
+        ),
+        "market_headline_query": raw.get("market_headline_query") or (query_details[0].query if query_details else ""),
+        "market_headline_location": raw.get("market_headline_location") or (query_details[0].location if query_details else ""),
+        "market_headline_date_range_days": raw.get("market_headline_date_range_days") or (query_details[0].date_range_days if query_details else None),
+        "market_query_details": query_details,
         "batch_results": [
             PostingExtraction.model_validate(item) for item in raw.get("batch_results", [])
         ],
@@ -259,6 +308,10 @@ def replay_cached_analysis(cache_key_or_path: str | Path | None = None) -> dict[
         prefilter_irrelevant_ids=cached["prefilter_irrelevant_ids"],
         market_counts_by_query=cached["market_counts_by_query"],
         market_total_openings=cached["market_total_openings"],
+        market_headline_query=cached.get("market_headline_query") or "",
+        market_headline_location=cached.get("market_headline_location") or "",
+        market_headline_date_range_days=cached.get("market_headline_date_range_days"),
+        market_query_details=cached.get("market_query_details"),
         warnings=cached.get("warnings"),
         category_map=cached.get("skill_category_map"),
         excluded_skills=set(cached.get("excluded_role_skills") or []),

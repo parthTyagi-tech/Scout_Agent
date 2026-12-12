@@ -72,11 +72,13 @@ def verify_brief_data(
     relevant_count = len(relevant_rows)
     total_irrelevant = prefilter_irrelevant + extraction_irrelevant
     raw_fetched = len(rows)
-
+    sent_to_extraction = extraction_failed + extraction_irrelevant + relevant_count
+    fetch_reconciled_sum = duplicates_removed + prefilter_irrelevant + sent_to_extraction
     reconciled_sum = duplicates_removed + extraction_failed + total_irrelevant + relevant_count
-    if reconciled_sum != raw_fetched:
+    if reconciled_sum != raw_fetched or fetch_reconciled_sum != raw_fetched:
         mismatches.append(
-            f"Evidence row statuses do not sum to len(rows): {reconciled_sum} != {raw_fetched}."
+            f"Evidence row statuses do not reconcile: fetch_sum={fetch_reconciled_sum}, "
+            f"total_sum={reconciled_sum}, len(rows)={raw_fetched}."
         )
 
     # Check against brief.metrics_summary and pipeline_counts.
@@ -108,11 +110,15 @@ def verify_brief_data(
             prefilter_irrelevant,
             pc.get("fetch_prefilter_irrelevant"),
         )
+        if pc.get("sent_to_extraction") is not None:
+            _check_int("pipeline_counts.sent_to_extraction", sent_to_extraction, pc.get("sent_to_extraction"))
         _check_int("pipeline_counts.extraction_failed", extraction_failed, pc.get("extraction_failed"))
         _check_int("pipeline_counts.extraction_irrelevant", extraction_irrelevant, pc.get("extraction_irrelevant"))
         _check_int("pipeline_counts.relevant_analysed", relevant_count, pc.get("relevant_analysed"))
         if pc.get("reconciled_ok") is not True:
             mismatches.append(f"pipeline_counts.reconciled_ok is not True ({pc.get('mismatch_detail')}).")
+        if pc.get("fetch_reconciled_ok") is False or pc.get("extraction_reconciled_ok") is False:
+            mismatches.append("Dual-stage pipeline reconciliation flags indicate mismatch.")
 
     # 2. Recompute recency metrics relative to evidence run_timestamp.
     run_ts_raw = evidence.get("run_timestamp") or summary.get("run_timestamp")
@@ -187,9 +193,12 @@ def verify_brief_data(
         exp_med = round(_compute_percentile(s_vals, 0.50), 2)
         exp_p75 = round(_compute_percentile(s_vals, 0.75), 2)
         exp_max = round(s_vals[-1], 2)
+        exp_iqr = round(exp_p75 - exp_p25, 2)
         for k, exp_v in [("min", exp_min), ("p25", exp_p25), ("median", exp_med), ("p75", exp_p75), ("max", exp_max)]:
             if not _approx_equal(exp_v, sal_stats.get(k), tol=1.0):
                 mismatches.append(f"salary_stats.{k} mismatch: {sal_stats.get(k)} != {exp_v}")
+        if sal_stats.get("iqr") is not None and not _approx_equal(exp_iqr, sal_stats.get("iqr"), tol=1.0):
+            mismatches.append(f"salary_stats.iqr mismatch: {sal_stats.get('iqr')} != {exp_iqr}")
         if not _approx_equal(exp_p25, rec_band.get("min"), tol=1.0):
             mismatches.append(f"recommendations.salary_band.min ({rec_band.get('min')}) != Q1 ({exp_p25})")
         if not _approx_equal(exp_p75, rec_band.get("max"), tol=1.0):
@@ -225,6 +234,11 @@ def verify_brief_data(
                 mismatches.append(
                     f"{label}[{idx}] mismatch: got {item}, expected ({exp_name}, {exp_cnt}, {exp_share}%)."
                 )
+            item_pids = list(item.get("posting_ids") or [])
+            if item_pids and len(item_pids) != exp_cnt:
+                mismatches.append(
+                    f"{label}[{idx}].posting_ids length ({len(item_pids)}) != expected count ({exp_cnt})."
+                )
 
     _verify_skill_list("top_skills", list(summary.get("top_skills") or []), tech_counter)
     _verify_skill_list(
@@ -246,7 +260,7 @@ def verify_brief_data(
         if item.get("employer") != exp_emp or item.get("count") != exp_cnt:
             mismatches.append(f"top_employers[{idx}] mismatch: got {item}, expected ({exp_emp}, {exp_cnt}).")
 
-    # 6. Check insight posting_ids traceability against evidence_ids.
+    # 6. Check insight posting_ids & evidence_n/sample_n traceability against evidence_ids.
     for idx, ins in enumerate(list(brief.get("insights") or [])):
         pids = list(ins.get("posting_ids") or [])
         unknown_pids = [pid for pid in pids if str(pid) not in evidence_ids]
@@ -255,6 +269,14 @@ def verify_brief_data(
         if pids and len(pids) != ins.get("supporting_postings"):
             mismatches.append(
                 f"insights[{idx}] len(posting_ids)={len(pids)} != supporting_postings={ins.get('supporting_postings')}"
+            )
+        if ins.get("evidence_n") is not None and ins.get("evidence_n") != ins.get("supporting_postings"):
+            mismatches.append(
+                f"insights[{idx}].evidence_n ({ins.get('evidence_n')}) != supporting_postings ({ins.get('supporting_postings')})"
+            )
+        if ins.get("sample_n") is not None and ins.get("sample_n") != relevant_count:
+            mismatches.append(
+                f"insights[{idx}].sample_n ({ins.get('sample_n')}) != relevant_count ({relevant_count})"
             )
 
     return len(mismatches) == 0, mismatches

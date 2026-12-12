@@ -27,8 +27,10 @@ from scout.schemas import (
 def _compute_posting_salary_row(
     posting: Posting,
     decision: SalaryDecision | None,
-) -> tuple[dict[str, Any], str, float | None, str | None]:
-    """Return raw salary dict, period decided, annualised midpoint (or null), and salary note."""
+) -> tuple[dict[str, Any], str, float | None, str | None, str | None]:
+    """Return raw salary dict, period decided, annualised midpoint (or null), formula, and salary note."""
+    from scout import config
+
     raw_salary = {
         "min": posting.salary_min,
         "max": posting.salary_max,
@@ -36,16 +38,23 @@ def _compute_posting_salary_row(
         "is_predicted": posting.salary_is_predicted,
     }
     if posting.salary_is_predicted:
-        return raw_salary, "not_disclosed", None, "Adzuna predicted salary excluded as undisclosed"
+        return (
+            raw_salary,
+            "not_disclosed",
+            None,
+            None,
+            "Adzuna predicted salary excluded as undisclosed",
+        )
     if posting.salary_min is None and posting.salary_max is None:
-        return raw_salary, "not_disclosed", None, None
+        return raw_salary, "not_disclosed", None, None, None
 
     if decision is None:
-        return raw_salary, "unknown", None, "Missing salary normalisation decision"
+        return raw_salary, "unknown", None, None, "Missing salary normalisation decision"
     if not decision.is_plausible or decision.detected_period == "unknown":
         return (
             raw_salary,
             decision.detected_period,
+            None,
             None,
             f"Excluded from salary stats ({decision.reason})",
         )
@@ -57,11 +66,26 @@ def _compute_posting_salary_row(
     else:
         midpoint = float(posting.salary_max or 0.0)
 
+    multipliers = {
+        "annual": "1",
+        "monthly": str(config.MONTHS_PER_YEAR),
+        "weekly": str(config.WORK_WEEKS_PER_YEAR),
+        "daily": str(config.WORK_DAYS_PER_YEAR),
+        "hourly": str(config.WORK_HOURS_PER_YEAR),
+    }
     annual = annualize_salary(midpoint, decision.detected_period)
     if annual is None or annual <= 0.0:
-        return raw_salary, decision.detected_period, None, "Non-positive or unconvertible annual salary"
+        return (
+            raw_salary,
+            decision.detected_period,
+            None,
+            None,
+            "Non-positive or unconvertible annual salary",
+        )
 
-    return raw_salary, decision.detected_period, round(annual, 2), None
+    factor_str = multipliers.get(decision.detected_period, "1")
+    formula = f"annual = midpoint({midpoint:,.2f}) * {factor_str} [{decision.detected_period}]"
+    return raw_salary, decision.detected_period, round(annual, 2), formula, None
 
 
 def build_evidence_payload(
@@ -106,12 +130,23 @@ def build_evidence_payload(
         raw_salary: dict[str, Any],
         salary_period_decided: str,
         annual_normalised_salary: float | None,
+        normalization_formula: str | None,
+        seniority_guess: str,
         inclusion_or_exclusion_reason: str,
     ) -> dict[str, Any]:
+        from scout import config
+
         created_dt = p.created
         if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
             created_dt = created_dt.replace(tzinfo=timezone.utc)
         created_iso = created_dt.isoformat() if isinstance(created_dt, datetime) else str(created_dt)
+        desc_text = (p.description or "").strip()
+        desc_len = len(desc_text)
+        is_trunc = (
+            config.ADZUNA_SNIPPET_CEILING_LOW_CHARS
+            <= desc_len
+            <= config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS
+        )
         return {
             "id": p.id,
             "title": p.title,
@@ -119,8 +154,13 @@ def build_evidence_payload(
             "location": p.location,
             "created": created_iso,
             "url": p.url,
+            "query_variant": p.query_variant or "",
+            "description_length": desc_len,
+            "is_truncated": is_trunc,
+            "raw_snippet": desc_text,
             "status": status,
             "deciding_stage": deciding_stage,
+            "seniority_guess": seniority_guess,
             "relevance_reason": relevance_reason,
             "raw_skills": raw_skills,
             "canonical_skills": canonical_skills,
@@ -130,6 +170,7 @@ def build_evidence_payload(
             "raw_salary": raw_salary,
             "salary_period_decided": salary_period_decided,
             "annual_normalised_salary": annual_normalised_salary,
+            "normalization_formula": normalization_formula,
             "inclusion_or_exclusion_reason": inclusion_or_exclusion_reason,
             "run_timestamp": run_ts_iso,
         }
@@ -155,12 +196,14 @@ def build_evidence_payload(
                 },
                 salary_period_decided="not_evaluated",
                 annual_normalised_salary=None,
+                normalization_formula=None,
+                seniority_guess="unspecified",
                 inclusion_or_exclusion_reason="Excluded: duplicate posting removed in fetch_prefilter.",
             )
         )
 
     for p in postings:
-        raw_sal, period_dec, annual_val, sal_note = _compute_posting_salary_row(
+        raw_sal, period_dec, annual_val, norm_formula, sal_note = _compute_posting_salary_row(
             p,
             salary_dec_by_id.get(p.id),
         )
@@ -180,6 +223,8 @@ def build_evidence_payload(
                     raw_salary=raw_sal,
                     salary_period_decided="not_evaluated",
                     annual_normalised_salary=None,
+                    normalization_formula=None,
+                    seniority_guess="unspecified",
                     inclusion_or_exclusion_reason=f"Excluded in fetch_prefilter: {reason}",
                 )
             )
@@ -201,6 +246,8 @@ def build_evidence_payload(
                     raw_salary=raw_sal,
                     salary_period_decided="not_evaluated",
                     annual_normalised_salary=None,
+                    normalization_formula=None,
+                    seniority_guess="unspecified",
                     inclusion_or_exclusion_reason="Excluded: extraction failed after retries.",
                 )
             )
@@ -247,6 +294,8 @@ def build_evidence_payload(
                     raw_salary=raw_sal,
                     salary_period_decided="not_evaluated",
                     annual_normalised_salary=None,
+                    normalization_formula=None,
+                    seniority_guess=ext.seniority_guess,
                     inclusion_or_exclusion_reason=f"Excluded at extraction: {ext.relevance_reason}",
                 )
             )
@@ -274,6 +323,8 @@ def build_evidence_payload(
                 raw_salary=raw_sal,
                 salary_period_decided=period_dec,
                 annual_normalised_salary=annual_val,
+                normalization_formula=norm_formula,
+                seniority_guess=ext.seniority_guess,
                 inclusion_or_exclusion_reason=incl_reason,
             )
         )
@@ -281,14 +332,18 @@ def build_evidence_payload(
     plan = state.get("search_plan")
     search_days = getattr(plan, "date_range_days", None)
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "run_timestamp": run_ts_iso,
         "thread_id": str(state.get("thread_id") or "default_thread"),
-        "role": str(state.get("role") or state.get("raw_request") or ""),
-        "location": str(state.get("location") or ""),
+        "role": str(state.get("original_role") or state.get("role") or state.get("raw_request") or ""),
+        "location": str(state.get("original_location") or state.get("location") or ""),
         "search_date_range_days": search_days,
         "market_counts_by_query": dict(summary.market_counts_by_query),
         "market_total_openings": summary.market_total_openings,
+        "market_headline_query": summary.market_headline_query,
+        "market_headline_location": summary.market_headline_location,
+        "market_headline_date_range_days": summary.market_headline_date_range_days,
+        "market_query_details": [m.model_dump(mode="json") for m in summary.market_query_details],
         "pipeline_counts": (
             summary.pipeline_counts.model_dump(mode="json")
             if summary.pipeline_counts is not None

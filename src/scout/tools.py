@@ -112,7 +112,12 @@ def _to_optional_float(raw_value: Any) -> float | None:
         return None
 
 
-def _normalize_adzuna_item(item: dict[str, Any], fallback_location: str) -> Posting | None:
+def _normalize_adzuna_item(
+    item: dict[str, Any],
+    fallback_location: str,
+    *,
+    query_variant: str | None = None,
+) -> Posting | None:
     """Map one raw Adzuna JSON result into a validated Posting model.
 
     Predicted salaries (``salary_is_predicted`` truthy) are recorded with
@@ -162,6 +167,7 @@ def _normalize_adzuna_item(item: dict[str, Any], fallback_location: str) -> Post
             description=str(item.get("description") or "").strip(),
             url=raw_url,
             source="adzuna",
+            query_variant=query_variant.strip() if query_variant else None,
         )
     except ValidationError:
         return None
@@ -295,7 +301,11 @@ def _fetch_single_page(
     for item in raw_results:
         if not isinstance(item, dict):
             continue
-        posting = _normalize_adzuna_item(item, fallback_location=where or country_code.upper())
+        posting = _normalize_adzuna_item(
+            item,
+            fallback_location=where or country_code.upper(),
+            query_variant=what,
+        )
         if posting is not None:
             if posting.salary_is_predicted:
                 predicted_count += 1
@@ -377,6 +387,7 @@ def search_jobs(
         "query": what.strip(),
         "where": where.strip(),
         "country": country.strip().lower(),
+        "max_days_old": int(max_days_old),
         "page": page,
         "fetched_at": fetched_at,
     }

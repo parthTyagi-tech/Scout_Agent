@@ -12,6 +12,7 @@ from typing import Annotated, Any, Literal, Required, TypedDict
 
 from scout.schemas import (
     AnalysisSummary,
+    ApiQueryMatch,
     CurrencyDecision,
     FallbackEvent,
     GuardVerdict,
@@ -37,6 +38,9 @@ class AgentState(TypedDict, total=False):
     rejected_reason: str | None  # Polite refusal message set when the input guard routes to END.
 
     # --- Parsed request fields & model resolutions ---
+    original_role: str | None  # Initial clarified role preserved separately from broadened search scope (Sec 5).
+    original_location: str | None  # Initial clarified location preserved untouched when broaden_node widens geography (Sec 5).
+    original_seniority: str | None  # Initial clarified seniority preserved so extraction checks match user intent.
     role: str | None  # Target job title or role extracted from the hiring request.
     location: str | None  # Target hiring geography extracted from the hiring request.
     seniority: str | None  # Optional target seniority level specified by the user.
@@ -52,6 +56,7 @@ class AgentState(TypedDict, total=False):
     clarification_rounds: int  # Number of clarification interrupts completed so far in this thread.
 
     # --- Search plan & Pause 2 (recommended plan approval) ---
+    initial_search_plan: SearchPlan | None  # Unbroadened SearchPlan preserving primary headline query before retries (Sec 4).
     search_plan: SearchPlan | None  # Structured Adzuna search parameters built before fetching jobs.
     plan_approved: bool  # Approval flag indicating whether the user confirmed the search plan.
     plan_edits: str | None  # Optional natural-language edits provided when reviewing the search plan.
@@ -67,7 +72,11 @@ class AgentState(TypedDict, total=False):
     prefilter_irrelevant_ids: list[str]  # IDs rejected at fetch pre-filter so extraction never double-processes them.
     prefilter_reasons: dict[str, str]  # Per-posting rationale produced by the fetch pre-filter for auditability.
     market_counts_by_query: dict[str, int]  # Separate API-reported open match counts per title variant (never summed).
-    market_total_openings: int | None  # Headline API-reported match count for the primary title variant query.
+    market_total_openings: int | None  # Headline API-reported match count for the original primary query variant.
+    market_headline_query: str | None  # Exact Adzuna query string backing market_total_openings (Sec 4).
+    market_headline_location: str | None  # Exact Adzuna location parameter backing market_total_openings (Sec 4).
+    market_headline_date_range_days: int | None  # Exact max_days_old backing market_total_openings (Sec 4).
+    market_query_details: list[ApiQueryMatch]  # Full per-query metadata (query, location, date window, count, timestamp).
     raw_adzuna_responses: list[dict[str, Any]]  # Timestamped raw Adzuna API response metadata persisted to run_cache.
     tool_calls_made: int  # Cumulative search_jobs tool calls executed in this run (capped at MAX_ADZUNA_CALLS_PER_RUN).
     fetch_errors: list[str]  # Non-fatal API or tool errors captured during Adzuna searches.

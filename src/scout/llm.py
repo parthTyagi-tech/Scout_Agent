@@ -199,6 +199,8 @@ class ModelUsageTracker(BaseCallbackHandler):
         exception_type: str,
         status_code: int | None,
         reason_code: str,
+        primary_model: str = "",
+        fallback_model: str = "",
     ) -> None:
         """Record a structured fallback trigger classified by exception type and HTTP status."""
         with self._lock:
@@ -208,6 +210,8 @@ class ModelUsageTracker(BaseCallbackHandler):
                     "exception_type": exception_type,
                     "status_code": status_code,
                     "reason_code": reason_code,
+                    "primary_model": primary_model,
+                    "fallback_model": fallback_model,
                 }
             )
 

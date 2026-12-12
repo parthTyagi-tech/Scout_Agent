@@ -15,6 +15,7 @@ from typing import Literal
 from scout import config
 from scout.schemas import (
     AnalysisSummary,
+    ApiQueryMatch,
     ComponentConfidence,
     ConfidenceLevel,
     EmployerFrequency,
@@ -131,6 +132,9 @@ def compute_salary_stats(
         )
 
     sorted_vals = sorted(annual_midpoints)
+    p25_val = round(compute_percentile(sorted_vals, 0.25), 2)
+    median_val = round(compute_percentile(sorted_vals, 0.50), 2)
+    p75_val = round(compute_percentile(sorted_vals, 0.75), 2)
     return SalaryStats(
         currency=target_currency,
         period="annual",
@@ -140,10 +144,11 @@ def compute_salary_stats(
         predicted_count=predicted_count,
         excluded_implausible_count=excluded_implausible_count,
         min=round(sorted_vals[0], 2),
-        p25=round(compute_percentile(sorted_vals, 0.25), 2),
-        median=round(compute_percentile(sorted_vals, 0.50), 2),
-        p75=round(compute_percentile(sorted_vals, 0.75), 2),
+        p25=p25_val,
+        median=median_val,
+        p75=p75_val,
         max=round(sorted_vals[-1], 2),
+        iqr=round(p75_val - p25_val, 2),
         note=None,
     )
 
@@ -166,6 +171,8 @@ def _aggregate_skills_by_category(
 
     tech_counts: Counter[str] = Counter()
     general_counts: Counter[str] = Counter()
+    tech_posting_ids: dict[str, list[str]] = {}
+    gen_posting_ids: dict[str, list[str]] = {}
 
     for ext in relevant_extractions:
         per_posting_cat: dict[str, Literal["technical", "general"]] = {}
@@ -196,10 +203,16 @@ def _aggregate_skills_by_category(
         for canonical, resolved_literal in per_posting_cat.items():
             if resolved_literal == "general":
                 general_counts[canonical] += 1
+                gen_posting_ids.setdefault(canonical, []).append(ext.posting_id)
             else:
                 tech_counts[canonical] += 1
+                tech_posting_ids.setdefault(canonical, []).append(ext.posting_id)
 
-    def _to_freq_list(counter: Counter[str], cat: Literal["technical", "general"]) -> list[SkillFrequency]:
+    def _to_freq_list(
+        counter: Counter[str],
+        cat: Literal["technical", "general"],
+        ids_map: dict[str, list[str]],
+    ) -> list[SkillFrequency]:
         ranked = sorted(counter.items(), key=lambda pair: (-pair[1], pair[0].casefold()))
         return [
             SkillFrequency(
@@ -207,11 +220,15 @@ def _aggregate_skills_by_category(
                 count=count,
                 share_pct=round((count / total_relevant) * 100.0, 1),
                 category=cat,
+                posting_ids=ids_map.get(skill, []),
             )
             for skill, count in ranked[:top_limit]
         ]
 
-    return _to_freq_list(tech_counts, "technical"), _to_freq_list(general_counts, "general")
+    return (
+        _to_freq_list(tech_counts, "technical", tech_posting_ids),
+        _to_freq_list(general_counts, "general", gen_posting_ids),
+    )
 
 
 def compute_skill_frequencies(
@@ -296,13 +313,15 @@ def min_confidence(*levels: ConfidenceLevel) -> ConfidenceLevel:
 
 @dataclass(frozen=True)
 class MetricEvidence:
-    """Resolved sample size, calibrated confidence, rule trace, and backing posting IDs."""
+    """Resolved direct evidence count, sample denominator, calibrated confidence, rule, and IDs."""
 
     n: int
     consistency: float
     confidence: ConfidenceLevel
     rule: str
     posting_ids: list[str]
+    sample_n: int = 0
+    api_reported_count: int | None = None
 
 
 def compute_analysis_summary(
@@ -318,6 +337,10 @@ def compute_analysis_summary(
     prefilter_irrelevant_ids: list[str] | None = None,
     market_counts_by_query: dict[str, int] | None = None,
     market_total_openings: int | None = None,
+    market_headline_query: str = "",
+    market_headline_location: str = "",
+    market_headline_date_range_days: int | None = None,
+    market_query_details: list[ApiQueryMatch] | None = None,
     warnings: list[str] | None = None,
     category_map: dict[str, str] | None = None,
     excluded_skills: set[str] | None = None,
@@ -429,12 +452,20 @@ def compute_analysis_summary(
         round((relevant_count / sampled_count) * 100.0, 1) if sampled_count > 0 else 0.0
     )
     counts_by_query = dict(market_counts_by_query or {})
-    headline_label = (
-        "postings matching this search, as reported by Adzuna "
-        "(not filtered for relevance, not de-duplicated across title variants)"
-        if market_total_openings is not None
-        else ""
-    )
+    query_details_list = list(market_query_details or [])
+    if market_total_openings is not None and market_headline_query:
+        headline_label = (
+            f"Adzuna indexed search matches for query '{market_headline_query}' "
+            f"(where='{market_headline_location}', max_days_old={market_headline_date_range_days}; "
+            "not filtered for relevance, not deduplicated across title variants)"
+        )
+    elif market_total_openings is not None:
+        headline_label = (
+            "postings matching primary search, as reported by Adzuna "
+            "(not filtered for relevance, not de-duplicated across title variants)"
+        )
+    else:
+        headline_label = ""
 
     provisional = AnalysisSummary(
         total_fetched=total_fetched,
@@ -467,6 +498,10 @@ def compute_analysis_summary(
         run_timestamp=now_utc,
         market_counts_by_query=counts_by_query,
         market_total_openings=market_total_openings,
+        market_headline_query=market_headline_query,
+        market_headline_location=market_headline_location,
+        market_headline_date_range_days=market_headline_date_range_days,
+        market_query_details=query_details_list,
         market_headline_label=headline_label,
         sampled_relevant_share_pct=sampled_rel_share,
         pipeline_counts=pipeline_counts,
@@ -605,6 +640,33 @@ def _effective_employer_stats(
     return _compute_employer_concentration(ranked, summary.relevant_postings)
 
 
+def _apply_skill_caps(
+    base_conf: ConfidenceLevel,
+    summary: AnalysisSummary,
+) -> tuple[ConfidenceLevel, list[str]]:
+    """Cap skill confidence deterministically when snippets are truncated or extraction incomplete (A6)."""
+    conf = base_conf
+    skill_caps: list[str] = []
+    comp_ratio = summary.extraction_completeness_ratio
+    if comp_ratio < config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO:
+        conf = "Low"
+        skill_caps.append(
+            f"capped to Low (extraction completeness={comp_ratio:.2f} < {config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO})"
+        )
+    else:
+        if summary.descriptions_truncated:
+            conf = min_confidence(conf, "Medium")
+            skill_caps.append(
+                f"capped at Medium (truncated Adzuna snippets; avg_len={summary.avg_description_length} <= {config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS})"
+            )
+        if comp_ratio < config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO:
+            conf = min_confidence(conf, "Medium")
+            skill_caps.append(
+                f"capped at Medium (extraction completeness={comp_ratio:.2f} < {config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO})"
+            )
+    return conf, skill_caps
+
+
 def evaluate_metric_evidence(
     metric_key: str,
     summary: AnalysisSummary,
@@ -613,17 +675,39 @@ def evaluate_metric_evidence(
     salary_decisions: list[SalaryDecision] | None = None,
     has_warnings: bool = False,
 ) -> MetricEvidence:
-    """Resolve n, consistency, calibrated ConfidenceLevel, rule text, and posting IDs."""
+    """Resolve evidence_n, sample_n, api_reported_count, ConfidenceLevel, rule, and IDs (Sec 8)."""
     key = metric_key.strip()
     rel_ids = [p.id for p in (relevant_postings or [])]
+    sample_n = summary.relevant_postings
+
+    if key == "market_total_openings":
+        api_count = summary.market_total_openings
+        base_conf = confidence_for(sample_n, round(summary.sampled_relevant_share_pct / 100.0, 3))
+        conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+        q_desc = summary.market_headline_query or "primary query"
+        rule = (
+            f"API-reported search count={api_count} (query='{q_desc}'); "
+            f"sample coverage n={sample_n} ({summary.sampled_relevant_share_pct}% relevant) -> {conf}"
+        )
+        if cap_note:
+            rule += f" [{cap_note}]"
+        return MetricEvidence(
+            n=0,
+            sample_n=sample_n,
+            api_reported_count=api_count,
+            consistency=round(summary.sampled_relevant_share_pct / 100.0, 3),
+            confidence=conf,
+            rule=rule,
+            posting_ids=[],
+        )
 
     if key in _SALARY_STAT_KEYS:
         stats = summary.salary_stats
         n = stats.sample_count
         if n == 0 or stats.median is None or stats.median <= 0:
             conf, cap_note = _apply_data_quality_cap("Low", summary, has_warnings=has_warnings)
-            rule = f"Salary sample n={n} (< {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}) -> {conf}"
-            return MetricEvidence(n=n, consistency=0.0, confidence=conf, rule=rule, posting_ids=[])
+            rule = f"Salary sample evidence_n={n} of {sample_n} (< {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}) -> {conf}"
+            return MetricEvidence(n=n, sample_n=sample_n, consistency=0.0, confidence=conf, rule=rule, posting_ids=[])
 
         if stats.p25 is not None and stats.p75 is not None:
             iqr_ratio = (stats.p75 - stats.p25) / stats.median
@@ -646,15 +730,15 @@ def evaluate_metric_evidence(
                 ):
                     sal_ids.append(p.id)
         rule = (
-            f"Disclosed salary sample n={n} (High >= {config.CONFIDENCE_HIGH_MIN_POSTINGS}, "
-            f"Medium >= {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}), IQR consistency={consistency}"
+            f"Disclosed salary evidence_n={n} of sample_n={sample_n} "
+            f"(High >= {config.CONFIDENCE_HIGH_MIN_POSTINGS}, Medium >= {config.CONFIDENCE_MEDIUM_MIN_POSTINGS}), "
+            f"IQR consistency={consistency}"
         )
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=sal_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=sal_ids)
 
     if key in _SALARY_DISCLOSURE_KEYS:
-        # Pay disclosure share is measured across all relevant postings, not just disclosed ones (F3).
         n = summary.relevant_postings
         consistency = 1.0 if n > 0 else 0.0
         base_conf = confidence_for(n, consistency) if n > 0 else "Low"
@@ -665,7 +749,7 @@ def evaluate_metric_evidence(
         )
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _RECENCY_7D_KEYS:
         n = summary.recency_sample_size
@@ -687,7 +771,7 @@ def evaluate_metric_evidence(
         )
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _RECENCY_KEYS:
         n = summary.recency_sample_size
@@ -697,7 +781,38 @@ def evaluate_metric_evidence(
         rule = f"Recency sample n={n}, 30d share={summary.posted_last_30_days_share_pct}% -> {conf}"
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+
+    if key.startswith("top_skills.") or key.startswith("top_general_competencies."):
+        skill_query = key.split(".", 1)[1].strip().casefold()
+        pool = (
+            summary.top_general_competencies
+            if key.startswith("top_general_competencies.")
+            else summary.top_skills
+        )
+        matched = next((s for s in pool if s.skill.strip().casefold() == skill_query), None)
+        if matched is not None:
+            evidence_n = matched.count
+            consistency = round(matched.share_pct / 100.0, 3)
+            # Confidence uses direct skill occurrences (evidence_n) + truncation cap (Sec 8).
+            base_conf = confidence_for(evidence_n, consistency)
+            conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
+            conf, skill_caps = _apply_skill_caps(conf, summary)
+            rule = (
+                f"Skill '{matched.skill}' evidence_n={evidence_n} of sample_n={sample_n} "
+                f"({matched.share_pct}%) -> {conf}"
+            )
+            all_caps = [c for c in (cap_note, "; ".join(skill_caps)) if c]
+            if all_caps:
+                rule += f" [{'; '.join(all_caps)}]"
+            return MetricEvidence(
+                n=evidence_n,
+                sample_n=sample_n,
+                consistency=consistency,
+                confidence=conf,
+                rule=rule,
+                posting_ids=list(matched.posting_ids),
+            )
 
     if key in _SKILL_KEYS:
         n = summary.skills_sample_size
@@ -709,26 +824,7 @@ def evaluate_metric_evidence(
         consistency = round((freq_list[0].share_pct / 100.0), 3) if freq_list else 0.0
         base_conf = confidence_for(n, consistency)
         conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
-
-        # A6: Snippet truncation & incomplete extraction cap skill insights and recommendations.
-        skill_caps: list[str] = []
-        comp_ratio = summary.extraction_completeness_ratio
-        if comp_ratio < config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO:
-            conf = "Low"
-            skill_caps.append(
-                f"capped to Low (extraction completeness={comp_ratio:.2f} < {config.SKILL_LOW_EXTRACTION_COMPLETENESS_RATIO})"
-            )
-        else:
-            if summary.descriptions_truncated:
-                conf = min_confidence(conf, "Medium")
-                skill_caps.append(
-                    f"capped at Medium (truncated Adzuna snippets; avg_len={summary.avg_description_length} <= {config.ADZUNA_SNIPPET_TRUNCATION_WARN_CHARS})"
-                )
-            if comp_ratio < config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO:
-                conf = min_confidence(conf, "Medium")
-                skill_caps.append(
-                    f"capped at Medium (extraction completeness={comp_ratio:.2f} < {config.SKILL_COMPLETE_EXTRACTION_MIN_RATIO})"
-                )
+        conf, skill_caps = _apply_skill_caps(conf, summary)
 
         rule = (
             f"Skills sample n={n}, top-skill consistency={consistency} "
@@ -737,7 +833,7 @@ def evaluate_metric_evidence(
         all_caps = [c for c in (cap_note, "; ".join(skill_caps)) if c]
         if all_caps:
             rule += f" [{'; '.join(all_caps)}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     if key in _EMPLOYER_LEADER_KEYS or key in _EMPLOYER_CONCENTRATION_KEYS:
         n = summary.employers_sample_size
@@ -766,7 +862,7 @@ def evaluate_metric_evidence(
         conf, cap_note = _apply_data_quality_cap(base_conf, summary, has_warnings=has_warnings)
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=known_emp_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=known_emp_ids)
 
     if key in _VOLUME_KEYS:
         n = summary.relevant_postings
@@ -777,7 +873,7 @@ def evaluate_metric_evidence(
         rule = f"Relevant volume n={n} of {total} evaluated (relevance ratio={consistency}) -> {conf}"
         if cap_note:
             rule += f" [{cap_note}]"
-        return MetricEvidence(n=n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
+        return MetricEvidence(n=n, sample_n=sample_n, consistency=consistency, confidence=conf, rule=rule, posting_ids=rel_ids)
 
     n = summary.relevant_postings
     base_conf = confidence_for(n, 0.5)
@@ -785,7 +881,7 @@ def evaluate_metric_evidence(
     rule = f"Default metric rule: n={n}, consistency=0.5 -> {conf}"
     if cap_note:
         rule += f" [{cap_note}]"
-    return MetricEvidence(n=n, consistency=0.5, confidence=conf, rule=rule, posting_ids=rel_ids)
+    return MetricEvidence(n=n, sample_n=sample_n, consistency=0.5, confidence=conf, rule=rule, posting_ids=rel_ids)
 
 
 def resolve_metric_evidence(metric_key: str, summary: AnalysisSummary) -> tuple[int, float]:

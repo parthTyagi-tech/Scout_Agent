@@ -283,6 +283,7 @@ class Posting(BaseModel):
     description: str
     url: str
     source: str = "adzuna"
+    query_variant: str | None = None
 
     @field_validator("url")
     @classmethod
@@ -420,6 +421,23 @@ class FallbackEvent(BaseModel):
     exception_type: str
     status_code: int | None = None
     reason_code: str
+    primary_model: str = ""
+    fallback_model: str = ""
+
+
+class ApiQueryMatch(BaseModel):
+    """Exact per-query Adzuna search metadata paired with its API match count (Section 4)."""
+
+    query: str
+    location: str
+    country_code: str
+    date_range_days: int = Field(ge=1)
+    page: int = Field(default=1, ge=1)
+    total_count: int = Field(ge=0)
+    returned_count: int = Field(ge=0)
+    fetched_at: str
+    is_initial_primary: bool = False
+    retry_step: int = Field(default=0, ge=0)
 
 
 class PipelineCounts(BaseModel):
@@ -450,7 +468,16 @@ class PipelineCounts(BaseModel):
         extraction_sum = (
             self.extraction_failed + self.extraction_irrelevant + self.relevant_analysed
         )
+        fetch_sum = (
+            self.duplicates_removed + self.fetch_prefilter_irrelevant + self.sent_to_extraction
+        )
         mismatches: list[str] = []
+        if fetch_sum != self.raw_fetched:
+            mismatches.append(
+                f"raw_fetched ({self.raw_fetched}) != duplicates ({self.duplicates_removed}) "
+                f"+ fetch_prefilter_irrelevant ({self.fetch_prefilter_irrelevant}) "
+                f"+ sent_to_extraction ({self.sent_to_extraction}) [sum={fetch_sum}]"
+            )
         if self.reconciled_sum != self.raw_fetched:
             mismatches.append(
                 f"raw_fetched ({self.raw_fetched}) != duplicates ({self.duplicates_removed}) "
@@ -474,12 +501,13 @@ class PipelineCounts(BaseModel):
 
 
 class SkillFrequency(BaseModel):
-    """Deterministic frequency count and share for one canonical skill or competency."""
+    """Deterministic frequency count, share, and backing IDs for one canonical skill."""
 
     skill: str
     count: int = Field(ge=0)
     share_pct: float = Field(ge=0.0, le=100.0)
     category: Literal["technical", "general"] = "technical"
+    posting_ids: list[str] = Field(default_factory=list)
 
 
 class EmployerFrequency(BaseModel):
@@ -504,6 +532,8 @@ class SalaryStats(BaseModel):
     median: float | None = None
     p75: float | None = None
     max: float | None = None
+    iqr: float | None = None
+    currency_conversion_note: str | None = None
     note: str | None = None
 
 
@@ -549,6 +579,10 @@ class AnalysisSummary(BaseModel):
     run_timestamp: datetime | None = None
     market_counts_by_query: dict[str, int] = Field(default_factory=dict)
     market_total_openings: int | None = None
+    market_headline_query: str = ""
+    market_headline_location: str = ""
+    market_headline_date_range_days: int | None = None
+    market_query_details: list[ApiQueryMatch] = Field(default_factory=list)
     market_headline_label: str = ""
     sampled_relevant_share_pct: float = Field(default=0.0, ge=0.0, le=100.0)
     pipeline_counts: PipelineCounts | None = None
@@ -559,8 +593,8 @@ class AnalysisSummary(BaseModel):
 # ---------------------------------------------------------------------------
 
 FIXED_OUTLOOK_LIMITATIONS_NOTE: str = (
-    "Candidate supply, applicant volume, and time-to-hire were not measured; "
-    "this hiring outlook is inferred strictly from demand-side job posting signals."
+    "Candidate supply, applicant volume, and actual time-to-hire were not measured. "
+    "This classification is inferred strictly from available job-posting and employer-distribution signals."
 )
 FIXED_SALARY_SELECTION_BIAS_NOTE: str = (
     "Selection-bias caveat: employers that choose to disclose compensation in postings "
@@ -591,6 +625,9 @@ class Insight(BaseModel):
     statement: str
     confidence: ConfidenceLevel
     supporting_postings: int = Field(ge=0)
+    evidence_n: int | None = Field(default=None, ge=0)
+    sample_n: int | None = Field(default=None, ge=0)
+    api_reported_count: int | None = Field(default=None, ge=0)
     evidence: str
     metric_key: str
     posting_ids: list[str] = Field(default_factory=list)
@@ -600,6 +637,14 @@ class Insight(BaseModel):
     @classmethod
     def _validate_non_empty(cls, value: str, info) -> str:
         return _require_non_empty(value, info.field_name)
+
+    @model_validator(mode="after")
+    def _sync_evidence_counts(self) -> Insight:
+        if self.evidence_n is None:
+            self.evidence_n = self.supporting_postings
+        else:
+            self.supporting_postings = self.evidence_n
+        return self
 
 
 class OutlookSignals(BaseModel):
@@ -696,6 +741,7 @@ class HiringOutlook(BaseModel):
     """Overall market difficulty rating with one-line reason, >= 2 signal keys, and fixed caveat."""
 
     rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    classification_label: str = "Provisional demand-side classification"
     reason: str
     signals_used: list[str] = Field(min_length=2)
     limitations_note: str = FIXED_OUTLOOK_LIMITATIONS_NOTE
@@ -799,6 +845,8 @@ class MarketBrief(BaseModel):
 
     role: str = ""
     location: str = ""
+    original_user_intent: str = ""
+    actual_retrieval_scope: str = ""
     summary: str
     insights: list[Insight] = Field(min_length=1)
     recommendations: Recommendations
@@ -809,6 +857,7 @@ class MarketBrief(BaseModel):
     retry_count: int = Field(default=0, ge=0)
     broadened: list[str] = Field(default_factory=list)
     fetch_errors: list[str] = Field(default_factory=list)
+    consistency_checks_passed: bool | None = None
 
     @field_validator("summary")
     @classmethod

@@ -112,9 +112,13 @@ def plan_node(
         assumptions.append(f"Location resolution flagged unsupported market: {loc_res.reason}")
 
     return {
+        "original_role": state.get("original_role") or role,
+        "original_location": state.get("original_location") or location or loc_res.normalised_location,
+        "original_seniority": state.get("original_seniority") or seniority,
         "location_resolution": loc_res,
         "currency_decision": cur_decision,
         "currency": cur_decision.currency_code,
+        "initial_search_plan": search_plan,
         "search_plan": search_plan,
         "warnings": warnings,
         "assumptions": assumptions,
@@ -200,6 +204,7 @@ def approve_plan_node(
     assumptions = list(state.get("assumptions", []))
     assumptions.append(f"Applied user edits to search plan: {edits_text}")
     return {
+        "initial_search_plan": updated_plan,
         "search_plan": updated_plan,
         "plan_approved": True,
         "plan_edits": edits_text,

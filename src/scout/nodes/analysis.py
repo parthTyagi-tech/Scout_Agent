@@ -46,9 +46,14 @@ def fan_out_analysis_batches(state: AgentState) -> list[Send]:
     else:
         candidates = postings
 
-    target_role = state.get("role") or state.get("raw_request", "")
-    target_location = state.get("location") or ""
-    target_seniority = state.get("seniority")
+    target_role = state.get("original_role") or state.get("role") or state.get("raw_request", "")
+    plan_obj = state.get("search_plan")
+    target_location = (
+        (plan_obj.location if plan_obj is not None else None)
+        or state.get("location")
+        or ""
+    )
+    target_seniority = state.get("original_seniority") or state.get("seniority")
 
     if not candidates:
         batches: list[list[Posting]] = [[]]
@@ -115,7 +120,9 @@ def analyse_batch_node(
         f"Target seniority (if specified): {target_seniority}\n"
         "Instructions:\n"
         "- Return one PostingExtraction per posting_id in the batch.\n"
-        "- Judge `is_relevant` strictly relative to the target hiring request.\n"
+        "- Judge `is_relevant` strictly relative to BOTH `Target role` AND `Target seniority` "
+        "(when Junior is requested, mark explicitly Senior/Lead/Staff/Principal/Manager/II/III roles "
+        "as `is_relevant=false`). Allow postings within `Target location` (which may include broadened regions).\n"
         "- `technical_skills`: extract ONLY specific tools, programming languages, databases, platforms, "
         "software, technical methods, or certifications that are EXPLICITLY written in that posting's text. "
         "Do NOT infer unmentioned skills and do NOT emit broad umbrella topics unless verbatim tools.\n"
@@ -427,6 +434,10 @@ def merge_analysis_node(
         prefilter_irrelevant_ids=prefilter_irrelevant,
         market_counts_by_query=state.get("market_counts_by_query"),
         market_total_openings=state.get("market_total_openings"),
+        market_headline_query=str(state.get("market_headline_query") or ""),
+        market_headline_location=str(state.get("market_headline_location") or ""),
+        market_headline_date_range_days=state.get("market_headline_date_range_days"),
+        market_query_details=list(state.get("market_query_details") or []),
         warnings=warnings,
         category_map=category_map,
         excluded_skills=excluded_role_skills,

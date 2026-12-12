@@ -299,14 +299,26 @@ def main() -> None:
         if brief is not None:
             # F9: Read header cards strictly from the single-source MarketBrief object.
             ms = brief.metrics_summary
-            m1, m2, m3, m4 = st.columns(4)
+            if brief.original_user_intent or brief.actual_retrieval_scope:
+                st.caption(
+                    f"**Intent:** {brief.original_user_intent}  |  "
+                    f"**Actual Scope:** {brief.actual_retrieval_scope}"
+                )
+            m0, m1, m2, m3, m4 = st.columns(5)
+            api_val = (
+                f"{ms.market_total_openings:,}"
+                if (ms is not None and ms.market_total_openings is not None)
+                else "N/A"
+            )
+            hl_q = ms.market_headline_query if (ms is not None and ms.market_headline_query) else "Primary query"
+            m0.metric(f"API Count ({hl_q})", api_val)
             rel_val = ms.relevant_postings if ms is not None else brief.run_notes.postings_analysed
             conf_val = ms.confidence_level if ms is not None else (
                 brief.data_quality.overall_confidence if brief.data_quality else "Low"
             )
             m1.metric("Relevant Sample (n)", rel_val)
             m2.metric("Confidence", conf_val)
-            m3.metric("Hiring Outlook", brief.hiring_outlook.rating)
+            m3.metric("Hiring Outlook (Provisional)", brief.hiring_outlook.rating)
             band = brief.recommendations.salary_band
             if ms is not None and ms.salary_stats.median is not None:
                 m4.metric(
@@ -320,6 +332,10 @@ def main() -> None:
                 )
             else:
                 m4.metric("Median Annual Pay (n=0)", "Not disclosed")
+            if brief.consistency_checks_passed is True:
+                st.success("Consistency check passed: brief.json, evidence.json, and brief.md agree.")
+            elif brief.consistency_checks_passed is False:
+                st.warning("Consistency check flagged mismatches; see Data Quality & Limitations.")
 
         if brief_md:
             st.markdown(brief_md)
