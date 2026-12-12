@@ -2,6 +2,8 @@
 
 This document shows the full **`StateGraph(AgentState)`** compiled in [`src/scout/graph.py`](../src/scout/graph.py) with a `MemorySaver` checkpointer (resuming paused threads on `thread_id`) and an `InMemoryStore` (recalling user preferences across runs).
 
+> **Tip (VS Code / Cursor):** Press `Ctrl+Shift+V` (or click the **Open Preview to the Side** icon) while viewing this file to render the graph image ([`graph.png`](graph.png)) and tables cleanly.
+
 ---
 
 ## 1. Rendered Graph Image (`draw_mermaid_png()`)
