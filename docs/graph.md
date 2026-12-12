@@ -4,7 +4,15 @@ This document shows the full **`StateGraph(AgentState)`** compiled in [`src/scou
 
 ---
 
-## 1. Visual Flow Diagram
+## 1. Rendered Graph Image (`draw_mermaid_png()`)
+
+![Talent Market Scout LangGraph StateGraph](graph.png)
+
+*(Generated directly from the compiled LangGraph via `build_graph(require_plan_approval=True).get_graph().draw_mermaid_png()`.)*
+
+---
+
+## 2. Interactive Mermaid Flow Diagram (Annotated)
 
 ```mermaid
 flowchart TD
@@ -58,7 +66,7 @@ flowchart TD
 
 ---
 
-## 2. Node & Routing Breakdown
+## 3. Node & Routing Breakdown
 
 | Stage | Node | Execution Type | Purpose & Routing |
 |---|---|---|---|
@@ -79,7 +87,7 @@ flowchart TD
 
 ---
 
-## 3. Raw LangGraph Auto-Generated Mermaid (`graph.get_graph().draw_mermaid()`)
+## 4. Raw LangGraph Auto-Generated Mermaid (`graph.get_graph().draw_mermaid()`)
 
 <details>
 <summary>Expand exact LangGraph compiled graph Mermaid output</summary>
