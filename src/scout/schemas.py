@@ -840,6 +840,28 @@ class RunNotes(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class MarketBriefDraft(BaseModel):
+    """Lightweight LLM-facing brief schema without dict-heavy embedded summaries (Gemini OpenAPI safe)."""
+
+    summary: str
+    insights: list[Insight] = Field(min_length=1)
+    recommendations: Recommendations
+    hiring_outlook: HiringOutlook
+    run_notes: RunNotes
+
+    @field_validator("summary")
+    @classmethod
+    def _validate_summary_sentences(cls, value: str) -> str:
+        cleaned = _require_non_empty(value, "summary")
+        sentence_count = _count_sentences(cleaned)
+        if sentence_count < MIN_SUMMARY_SENTENCES or sentence_count > MAX_SUMMARY_SENTENCES:
+            raise ValueError(
+                f"summary must contain {MIN_SUMMARY_SENTENCES} to {MAX_SUMMARY_SENTENCES} "
+                f"sentences (found {sentence_count})."
+            )
+        return cleaned
+
+
 class MarketBrief(BaseModel):
     """Final client-ready Talent Market Brief and single-source JSON representation (F9)."""
 

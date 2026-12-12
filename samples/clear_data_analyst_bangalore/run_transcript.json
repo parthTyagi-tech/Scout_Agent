@@ -1,0 +1,23 @@
+{
+  "scenario": "Sample 1 - Clear Hiring Request (No HITL Pause)",
+  "raw_request": "Data Analyst, Bangalore",
+  "paused_for_clarification": false,
+  "questions_asked_and_answers": [],
+  "tool_calls_made": 1,
+  "retry_count": 0,
+  "broadened": [],
+  "model_usage": {
+    "openai/gpt-oss-20b": {
+      "role": "cheap",
+      "calls": 11,
+      "total_tokens": 11370
+    },
+    "gemini-flash-lite-latest": {
+      "role": "fallback",
+      "calls": 11,
+      "total_tokens": 45653
+    }
+  },
+  "verify_brief_passed": true,
+  "verify_brief_mismatches": []
+}

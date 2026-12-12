@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import TypeVar
 
 from langchain_core.language_models import BaseChatModel
@@ -29,14 +30,22 @@ def wrap_untrusted_text(tag: str, text: str) -> str:
 
 
 def extract_http_status_code(exc: BaseException) -> int | None:
-    """Extract an integer HTTP status code from an exception or its response attribute."""
-    status = getattr(exc, "status_code", None)
-    if isinstance(status, int):
-        return status
-    response = getattr(exc, "response", None)
-    resp_status = getattr(response, "status_code", None) if response is not None else None
-    if isinstance(resp_status, int):
-        return resp_status
+    """Extract an integer HTTP status code from an exception, its code/response, or its cause."""
+    cur: BaseException | None = exc
+    for _ in range(4):
+        if cur is None:
+            break
+        status = getattr(cur, "status_code", None)
+        if isinstance(status, int):
+            return status
+        code = getattr(cur, "code", None)
+        if isinstance(code, int):
+            return code
+        response = getattr(cur, "response", None)
+        resp_status = getattr(response, "status_code", None) if response is not None else None
+        if isinstance(resp_status, int):
+            return resp_status
+        cur = getattr(cur, "__cause__", None)
     return None
 
 
@@ -181,20 +190,39 @@ def invoke_structured_with_fallback(
             f"[{reason_code} via {exc_type}{status_note}]."
         )
 
-    enforce_llm_tier_cap("fallback")
     fallback = fallback_llm_override or get_fallback_llm()
-    try:
-        result = fallback.with_structured_output(schema).invoke(working_messages)
-        if isinstance(result, schema):
-            return result
-        return schema.model_validate(result)
-    except Exception as exc:
-        if _is_auth_error(exc):
-            raise LLMAuthError(
-                "Fallback LLM API authentication failed (HTTP 401/403). "
-                "Check your fallback provider API key in .env."
+    max_fb_attempts = (
+        1 + config.FALLBACK_TRANSIENT_RETRIES if fallback_llm_override is None else 1
+    )
+    last_fb_exc: Exception | None = None
+    for fb_attempt in range(max_fb_attempts):
+        enforce_llm_tier_cap("fallback")
+        try:
+            result = fallback.with_structured_output(schema).invoke(working_messages)
+            if isinstance(result, schema):
+                return result
+            return schema.model_validate(result)
+        except Exception as exc:
+            if _is_auth_error(exc):
+                raise LLMAuthError(
+                    "Fallback LLM API authentication failed (HTTP 401/403). "
+                    "Check your fallback provider API key in .env."
+                ) from exc
+            last_fb_exc = exc
+            fb_status = extract_http_status_code(exc)
+            is_transient = (
+                fb_status in (429, 500, 502, 503, 504)
+                or isinstance(exc, (TimeoutError, ConnectionError))
+            )
+            if is_transient and fb_attempt + 1 < max_fb_attempts:
+                time.sleep(config.FALLBACK_TRANSIENT_BACKOFF_SECONDS * (fb_attempt + 1))
+                continue
+            raise RuntimeError(
+                f"Both primary and fallback LLMs failed structured output for {schema.__name__}: "
+                f"{type(exc).__name__}"
             ) from exc
-        raise RuntimeError(
-            f"Both primary and fallback LLMs failed structured output for {schema.__name__}: "
-            f"{type(exc).__name__}"
-        ) from exc
+
+    raise RuntimeError(
+        f"Both primary and fallback LLMs failed structured output for {schema.__name__}: "
+        f"{type(last_fb_exc).__name__}"
+    ) from last_fb_exc

@@ -1,0 +1,1029 @@
+{
+  "role": "Software Engineer (backend/full-stack)",
+  "location": "Texas, United States",
+  "original_user_intent": "mid-level Software Engineer (backend/full-stack) in Austin, Texas",
+  "actual_retrieval_scope": "title variants searched: Software Engineer, Backend Developer, Full Stack Engineer, Software Developer, Application Engineer; target search scope: Texas, United States; Adzuna API `where` parameter(s) executed: Austin, Texas, Texas, United States; search window: last 180 days; analysed posting locations: Addison, Dallas, Austin, Travis County, Bastrop, Bastrop County, Bee Cave, Travis County, Coppell, Dallas (+14 more)",
+  "summary": "This talent market brief evaluates the original user intent for a mid-level Software Engineer (backend/full-stack) in Austin, Texas, using an actual retrieval scope that searched title variants and widened geographic parameters across Texas with a 180-day window. The Adzuna API reported 1052 total openings, from which 57 candidates were sent to extraction, resulting in 30 relevant analysed postings.",
+  "insights": [
+    {
+      "statement": "The market demonstrates a concentrated employer structure, with the top 5 employers accounting for 66.7 percent of postings.",
+      "confidence": "Medium",
+      "supporting_postings": 30,
+      "evidence_n": 30,
+      "sample_n": 30,
+      "api_reported_count": null,
+      "evidence": "top_5_employers_share_pct is 66.7 percent across 30 postings.",
+      "metric_key": "top_5_employers_share_pct",
+      "posting_ids": [
+        "5975947797",
+        "5996234281",
+        "5989978241",
+        "5988076392",
+        "5989972318",
+        "5989004465",
+        "5968756436",
+        "5992379691",
+        "6000692375",
+        "6000695368",
+        "5978715592",
+        "6000490841",
+        "5993273143",
+        "5979338332",
+        "5849628555",
+        "5989969751",
+        "5998828794",
+        "5977899075",
+        "5992733615",
+        "5998542776",
+        "5893384740",
+        "5982102734",
+        "5992672821",
+        "5982115249",
+        "5978616161",
+        "5780180690",
+        "5954920193",
+        "5965013914",
+        "5972180668",
+        "5991432659"
+      ],
+      "confidence_rule": "Employer concentration (concentrated): n=30, top_5_share=66.7% (consistency=0.667) -> Medium"
+    },
+    {
+      "statement": "Machine Learning is the most frequently demanded technical skill, appearing in 30.0 percent of relevant postings.",
+      "confidence": "Low",
+      "supporting_postings": 9,
+      "evidence_n": 9,
+      "sample_n": 30,
+      "api_reported_count": null,
+      "evidence": "Machine Learning appears in 9 out of 30 relevant postings (30.0 percent).",
+      "metric_key": "top_skills.Machine Learning",
+      "posting_ids": [
+        "5988076392",
+        "6000692375",
+        "6000695368",
+        "5978715592",
+        "6000490841",
+        "5993273143",
+        "5979338332",
+        "5982115249",
+        "5978616161"
+      ],
+      "confidence_rule": "Skill 'Machine Learning' evidence_n=9 of sample_n=30 (30.0%) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+    },
+    {
+      "statement": "Artificial Intelligence appears in 20.0 percent of relevant postings as a key technical requirement.",
+      "confidence": "Low",
+      "supporting_postings": 6,
+      "evidence_n": 6,
+      "sample_n": 30,
+      "api_reported_count": null,
+      "evidence": "Artificial Intelligence appears in 6 out of 30 relevant postings (20.0 percent).",
+      "metric_key": "top_skills.Artificial Intelligence",
+      "posting_ids": [
+        "6000692375",
+        "6000695368",
+        "5978715592",
+        "6000490841",
+        "5993273143",
+        "5979338332"
+      ],
+      "confidence_rule": "Skill 'Artificial Intelligence' evidence_n=6 of sample_n=30 (20.0%) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+    },
+    {
+      "statement": "Compensation disclosure is exceptionally low, with only 10.0 percent of postings disclosing salary information.",
+      "confidence": "Medium",
+      "supporting_postings": 30,
+      "evidence_n": 30,
+      "sample_n": 30,
+      "api_reported_count": null,
+      "evidence": "salary_stats.disclosure_share_pct is 10.0 percent based on 3 disclosed counts out of 30 relevant postings.",
+      "metric_key": "salary_stats.disclosure_share_pct",
+      "posting_ids": [
+        "5975947797",
+        "5996234281",
+        "5989978241",
+        "5988076392",
+        "5989972318",
+        "5989004465",
+        "5968756436",
+        "5992379691",
+        "6000692375",
+        "6000695368",
+        "5978715592",
+        "6000490841",
+        "5993273143",
+        "5979338332",
+        "5849628555",
+        "5989969751",
+        "5998828794",
+        "5977899075",
+        "5992733615",
+        "5998542776",
+        "5893384740",
+        "5982102734",
+        "5992672821",
+        "5982115249",
+        "5978616161",
+        "5780180690",
+        "5954920193",
+        "5965013914",
+        "5972180668",
+        "5991432659"
+      ],
+      "confidence_rule": "Pay disclosure share measured over relevant sample n=30 (High >= 30, Medium >= 10) [capped from High (warnings present)]"
+    },
+    {
+      "statement": "Linux appears in 10.0 percent of relevant postings.",
+      "confidence": "Low",
+      "supporting_postings": 3,
+      "evidence_n": 3,
+      "sample_n": 30,
+      "api_reported_count": null,
+      "evidence": "Linux appears in 3 out of 30 relevant postings (10.0 percent).",
+      "metric_key": "top_skills.Linux",
+      "posting_ids": [
+        "5989978241",
+        "5989969751",
+        "5998542776"
+      ],
+      "confidence_rule": "Skill 'Linux' evidence_n=3 of sample_n=30 (10.0%) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Software Engineer (backend/full-stack)",
+    "salary_band": {
+      "min": 123909.25,
+      "max": 142500.0,
+      "currency": "USD",
+      "period": "annual",
+      "band_basis": "IQR_Q1_to_Q3",
+      "sample_count": 3,
+      "context_min": 112818.5,
+      "context_max": 150000.0,
+      "small_sample_caveat": "Small compensation sample caveat (n=3 < 30); interpret quartile range cautiously.",
+      "selection_bias_note": "Selection-bias caveat: employers that choose to disclose compensation in postings may not be representative of all hiring employers in this market.",
+      "note": null
+    },
+    "top_skills": [
+      "Machine Learning",
+      "Artificial Intelligence",
+      "Linux",
+      "C",
+      "Java",
+      "Python",
+      "React",
+      "TypeScript",
+      "C++",
+      "C/C++"
+    ],
+    "top_skills_confidence": "Low",
+    "top_skills_confidence_rule": "Skills sample n=30, top-skill consistency=0.3 (High >= 0.7) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]",
+    "skill_evidence_note": "Skill frequencies are extracted strictly from Adzuna API description snippets (external job URLs were not scraped)."
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "classification_label": "Provisional demand-side classification",
+    "reason": "The market exhibits a concentrated employer structure with moderate posting volume but a low salary disclosure share of 10.0 percent.",
+    "signals_used": [
+      "top_5_employers_share_pct",
+      "pay_disclosure_share_pct",
+      "recent_7d_share_pct"
+    ],
+    "limitations_note": "Candidate supply, applicant volume, and actual time-to-hire were not measured. This classification is inferred strictly from available job-posting and employer-distribution signals."
+  },
+  "run_notes": {
+    "questions_and_answers": [
+      {
+        "question": "What specific engineering discipline are you looking for, such as Software, Mechanical, or Civil? / Which specific city or metropolitan area in Texas would you like to target?",
+        "answer": "Software Engineer (backend/full-stack), Austin, Texas, mid-level"
+      }
+    ],
+    "postings_analysed": 30,
+    "assumptions": [
+      "User wants a Software Engineer role focusing on backend or full-stack.",
+      "Target location is Austin, Texas.",
+      "Seniority level is mid-level.",
+      "Treated 44 Adzuna predicted salary figure(s) on page 1 as not disclosed.",
+      "Broadened search (retry 1): Extended the date range from 30 to 90 days and added broader adjacent title variants like Software Developer and Application Engineer while keeping the same location.",
+      "Broadened search (retry 2): Widened location from Austin to state-wide Texas, extended date range to 180 days, and cleared excluded keywords.",
+      "Treated 43 Adzuna predicted salary figure(s) on page 1 as not disclosed.",
+      "Normalized salaries to annual USD using 2080 hrs/yr, 260 days/yr, 52 wks/yr, and 12 mos/yr.",
+      "Excluded 27 Adzuna-predicted salary figure(s) as undisclosed.",
+      "Applied 2 query broadening step(s): Retry 1: Extended the date range from 30 to 90 days and added broader adjacent title variants like Software Developer and Application Engineer while keeping the same location. | Retry 2: Widened location from Austin to state-wide Texas, extended date range to 180 days, and cleared excluded keywords.",
+      "Search plan approval: auto-approved / pause disabled.",
+      "Job descriptions are truncated Adzuna snippets (avg 500.0 chars, max 500 chars); URLs were not scraped."
+    ],
+    "warnings": [
+      "Primary model triggered fallback for RelevanceBatch [rate_or_tpm_limit via OpenAIRateLimitError, HTTP 429].",
+      "Fetch pre-filter encountered RuntimeError; forwarding chunk to extraction.",
+      "Adzuna descriptions appear truncated (avg 500.0 chars, max 500 chars across 30 relevant postings; 30 hit 480..500 char ceiling); skill confidence capped at Medium and extraction reflects snippet text only."
+    ]
+  },
+  "metrics_summary": {
+    "total_fetched": 100,
+    "duplicates_removed": 9,
+    "relevant_postings": 30,
+    "irrelevant_postings": 61,
+    "confidence_level": "Low",
+    "salary_stats": {
+      "currency": "USD",
+      "period": "annual",
+      "sample_count": 3,
+      "disclosed_count": 3,
+      "disclosure_share_pct": 10.0,
+      "predicted_count": 27,
+      "excluded_implausible_count": 0,
+      "min": 112818.5,
+      "p25": 123909.25,
+      "median": 135000.0,
+      "p75": 142500.0,
+      "max": 150000.0,
+      "iqr": 18590.75,
+      "currency_conversion_note": null,
+      "note": null
+    },
+    "top_skills": [
+      {
+        "skill": "Machine Learning",
+        "count": 9,
+        "share_pct": 30.0,
+        "category": "technical",
+        "posting_ids": [
+          "5988076392",
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332",
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "Artificial Intelligence",
+        "count": 6,
+        "share_pct": 20.0,
+        "category": "technical",
+        "posting_ids": [
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332"
+        ]
+      },
+      {
+        "skill": "Linux",
+        "count": 3,
+        "share_pct": 10.0,
+        "category": "technical",
+        "posting_ids": [
+          "5989978241",
+          "5989969751",
+          "5998542776"
+        ]
+      },
+      {
+        "skill": "C",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "technical",
+        "posting_ids": [
+          "5989969751",
+          "5998542776"
+        ]
+      },
+      {
+        "skill": "Java",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "technical",
+        "posting_ids": [
+          "5996234281",
+          "5989972318"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "technical",
+        "posting_ids": [
+          "5989978241",
+          "5992379691"
+        ]
+      },
+      {
+        "skill": "React",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "technical",
+        "posting_ids": [
+          "5989972318",
+          "5989004465"
+        ]
+      },
+      {
+        "skill": "TypeScript",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "technical",
+        "posting_ids": [
+          "5975947797",
+          "5992379691"
+        ]
+      },
+      {
+        "skill": "C++",
+        "count": 1,
+        "share_pct": 3.3,
+        "category": "technical",
+        "posting_ids": [
+          "5998542776"
+        ]
+      },
+      {
+        "skill": "C/C++",
+        "count": 1,
+        "share_pct": 3.3,
+        "category": "technical",
+        "posting_ids": [
+          "5989978241"
+        ]
+      }
+    ],
+    "top_general_competencies": [
+      {
+        "skill": "Back-End",
+        "count": 11,
+        "share_pct": 36.7,
+        "category": "general",
+        "posting_ids": [
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332",
+          "5977899075",
+          "5992733615",
+          "5982102734",
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "Front-End",
+        "count": 11,
+        "share_pct": 36.7,
+        "category": "general",
+        "posting_ids": [
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332",
+          "5977899075",
+          "5992733615",
+          "5982102734",
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "Full-Stack",
+        "count": 11,
+        "share_pct": 36.7,
+        "category": "general",
+        "posting_ids": [
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332",
+          "5977899075",
+          "5992733615",
+          "5982102734",
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "DevOps",
+        "count": 8,
+        "share_pct": 26.7,
+        "category": "general",
+        "posting_ids": [
+          "6000692375",
+          "6000695368",
+          "5978715592",
+          "6000490841",
+          "5993273143",
+          "5979338332",
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "AI Development",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "general",
+        "posting_ids": [
+          "5982115249",
+          "5978616161"
+        ]
+      },
+      {
+        "skill": "Mission-Critical Application Development",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "general",
+        "posting_ids": [
+          "5780180690",
+          "5954920193"
+        ]
+      },
+      {
+        "skill": "Production Acceleration",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "general",
+        "posting_ids": [
+          "5780180690",
+          "5954920193"
+        ]
+      },
+      {
+        "skill": "Supply Chain Engineering",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "general",
+        "posting_ids": [
+          "5965013914",
+          "5972180668"
+        ]
+      },
+      {
+        "skill": "Testing",
+        "count": 2,
+        "share_pct": 6.7,
+        "category": "general",
+        "posting_ids": [
+          "5989004465",
+          "5992379691"
+        ]
+      },
+      {
+        "skill": "AI Feature Development",
+        "count": 1,
+        "share_pct": 3.3,
+        "category": "general",
+        "posting_ids": [
+          "5989972318"
+        ]
+      }
+    ],
+    "top_employers": [
+      {
+        "employer": "DataAnnotation",
+        "count": 11
+      },
+      {
+        "employer": "SpaceX",
+        "count": 6
+      },
+      {
+        "employer": "Actalent",
+        "count": 1
+      },
+      {
+        "employer": "Apex Systems",
+        "count": 1
+      },
+      {
+        "employer": "Charles Schwab",
+        "count": 1
+      },
+      {
+        "employer": "Harris Corporation",
+        "count": 1
+      },
+      {
+        "employer": "Jobot",
+        "count": 1
+      },
+      {
+        "employer": "Judge Group, Inc.",
+        "count": 1
+      },
+      {
+        "employer": "Legible Policy",
+        "count": 1
+      },
+      {
+        "employer": "Oxford Knight",
+        "count": 1
+      }
+    ],
+    "seniority_counts": {
+      "mid": 11,
+      "unspecified": 19
+    },
+    "posting_age_median_days": 8.7,
+    "posted_last_7_days_count": 11,
+    "posted_last_7_days_share_pct": 36.7,
+    "posted_last_30_days_count": 26,
+    "posted_last_30_days_share_pct": 86.7,
+    "recency_sample_size": 30,
+    "employers_sample_size": 30,
+    "skills_sample_size": 30,
+    "avg_description_length": 500.0,
+    "max_description_length": 500,
+    "truncated_snippets_count": 30,
+    "descriptions_truncated": true,
+    "extraction_completeness_ratio": 1.0,
+    "top_employer_share_pct": 36.7,
+    "top_5_employers_share_pct": 66.7,
+    "employer_leader_gap_pct": 16.7,
+    "employer_market_structure": "concentrated",
+    "component_confidences": {
+      "demand": {
+        "n": 30,
+        "confidence": "Low",
+        "rule": "Relevant volume n=30 of 91 evaluated (relevance ratio=0.33) -> Low"
+      },
+      "compensation": {
+        "n": 3,
+        "confidence": "Low",
+        "rule": "Disclosed salary evidence_n=3 of sample_n=30 (High >= 30, Medium >= 10), IQR consistency=0.862"
+      },
+      "skills": {
+        "n": 30,
+        "confidence": "Low",
+        "rule": "Skills sample n=30, top-skill consistency=0.3 (High >= 0.7) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+      },
+      "employer_concentration": {
+        "n": 30,
+        "confidence": "Medium",
+        "rule": "Employer concentration (concentrated): n=30, top_5_share=66.7% (consistency=0.667) -> Medium"
+      }
+    },
+    "run_timestamp": "2026-12-12T08:36:58.764235Z",
+    "market_counts_by_query": {
+      "Software Engineer": 8629
+    },
+    "market_total_openings": 1052,
+    "market_headline_query": "Software Engineer",
+    "market_headline_location": "Austin, Texas",
+    "market_headline_date_range_days": 30,
+    "market_query_details": [
+      {
+        "query": "Software Engineer",
+        "location": "Austin, Texas",
+        "country_code": "us",
+        "date_range_days": 30,
+        "page": 1,
+        "total_count": 1052,
+        "returned_count": 50,
+        "fetched_at": "2026-12-12T08:37:00.494701+00:00",
+        "is_initial_primary": true,
+        "retry_step": 0
+      },
+      {
+        "query": "Software Engineer",
+        "location": "Texas, United States",
+        "country_code": "us",
+        "date_range_days": 180,
+        "page": 1,
+        "total_count": 8629,
+        "returned_count": 50,
+        "fetched_at": "2026-12-12T08:37:34.409434+00:00",
+        "is_initial_primary": false,
+        "retry_step": 2
+      }
+    ],
+    "market_headline_label": "Adzuna indexed search matches for query 'Software Engineer' (where='Austin, Texas', max_days_old=30; not filtered for relevance, not deduplicated across title variants)",
+    "sampled_relevant_share_pct": 33.0,
+    "pipeline_counts": {
+      "raw_fetched": 100,
+      "duplicates_removed": 9,
+      "fetch_prefilter_irrelevant": 34,
+      "sent_to_extraction": 57,
+      "extraction_failed": 0,
+      "extraction_irrelevant": 27,
+      "relevant_analysed": 30,
+      "total_irrelevant": 61,
+      "reconciled_sum": 100,
+      "reconciled_ok": true,
+      "mismatch_detail": null
+    }
+  },
+  "data_quality": {
+    "run_timestamp": "2026-12-12T08:36:58.764235Z",
+    "role": "Software Engineer (backend/full-stack)",
+    "location": "Austin, Texas",
+    "overall_confidence": "Low",
+    "pipeline_counts": {
+      "raw_fetched": 100,
+      "duplicates_removed": 9,
+      "fetch_prefilter_irrelevant": 34,
+      "sent_to_extraction": 57,
+      "extraction_failed": 0,
+      "extraction_irrelevant": 27,
+      "relevant_analysed": 30,
+      "total_irrelevant": 61,
+      "reconciled_sum": 100,
+      "reconciled_ok": true,
+      "mismatch_detail": null
+    },
+    "market_total_openings": 1052,
+    "market_counts_by_query": {
+      "Software Engineer": 8629
+    },
+    "market_headline_label": "Adzuna indexed search matches for query 'Software Engineer' (where='Austin, Texas', max_days_old=30; not filtered for relevance, not deduplicated across title variants)",
+    "sampled_postings_count": 91,
+    "sampled_relevant_share_pct": 33.0,
+    "salary_disclosed_count": 3,
+    "salary_disclosure_share_pct": 10.0,
+    "salary_sample_count": 3,
+    "salary_predicted_excluded_count": 27,
+    "salary_implausible_excluded_count": 0,
+    "avg_description_length": 500.0,
+    "max_description_length": 500,
+    "descriptions_truncated": true,
+    "extraction_failed_count": 0,
+    "models_used": [
+      {
+        "model_name": "gemini-2.5-flash",
+        "role": "main",
+        "calls": 1,
+        "input_tokens": 4733,
+        "output_tokens": 1302,
+        "total_tokens": 6035
+      },
+      {
+        "model_name": "gemini-flash-lite-latest",
+        "role": "fallback",
+        "calls": 40,
+        "input_tokens": 50907,
+        "output_tokens": 20532,
+        "total_tokens": 71439
+      },
+      {
+        "model_name": "openai/gpt-oss-20b",
+        "role": "cheap",
+        "calls": 1,
+        "input_tokens": 478,
+        "output_tokens": 172,
+        "total_tokens": 650
+      }
+    ],
+    "fallback_events": [
+      {
+        "schema_or_node": "ParsedRequest",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "ClarityDecision",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "GuardVerdict",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "ParsedRequest",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "ClarityDecision",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "LocationResolution",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "CurrencyDecision",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "SearchPlan",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "fetch_node_tool_call",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BroadenDecision",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "fetch_node_tool_call",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BroadenDecision",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "fetch_node_tool_call",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "RelevanceBatch",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "BatchAnalysis",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "SalaryNormalisation",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      },
+      {
+        "schema_or_node": "SkillCanonicalisation",
+        "exception_type": "OpenAIRateLimitError",
+        "status_code": 429,
+        "reason_code": "rate_or_tpm_limit",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      }
+    ],
+    "date_window_days": 180,
+    "supply_data_limitation": "Candidate supply, applicant counts, and actual time-to-hire are not available from Adzuna; hiring outlook is a demand-side proxy inferred solely from job postings.",
+    "adzuna_coverage_limitation": "Adzuna aggregates indexed job boards in supported countries only and is not an exhaustive census of hidden/internal or unindexed openings.",
+    "skills_snippet_limitation": "Skill frequencies are extracted strictly from Adzuna API description snippets (external job URLs were not scraped).",
+    "api_market_count_reproducibility_note": "Headline market open counts are reported directly by Adzuna per search query at fetch time (persisted in run_cache/) and are not filtered for relevance or de-duplicated across title variants; they are API-reported search counts rather than sums derived from evidence.json rows."
+  },
+  "retry_count": 2,
+  "broadened": [
+    "Retry 1: Extended the date range from 30 to 90 days and added broader adjacent title variants like Software Developer and Application Engineer while keeping the same location.",
+    "Retry 2: Widened location from Austin to state-wide Texas, extended date range to 180 days, and cleared excluded keywords."
+  ],
+  "fetch_errors": [],
+  "consistency_checks_passed": true
+}

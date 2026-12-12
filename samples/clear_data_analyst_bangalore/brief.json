@@ -1,0 +1,676 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore, India",
+  "original_user_intent": "Data Analyst in Bangalore",
+  "actual_retrieval_scope": "title variants searched: Data Analyst, Business Data Analyst, Data Analyst (Analytics); target search scope: Bangalore, India; Adzuna API `where` parameter(s) executed: Bangalore; search window: last 30 days; analysed posting locations: Bangalore, Karnataka, Richmond Town, Bangalore",
+  "summary": "This market brief evaluates the original user intent of Data Analyst in Bangalore against the actual retrieval scope covering title variants in Bangalore over a 30-day search window. The API reported 212 search matches, from which 43 candidates were sent to extraction, resulting in 32 relevant analysed postings.",
+  "insights": [
+    {
+      "statement": "Market total openings reported by the API for the search query reach 212 postings.",
+      "confidence": "Medium",
+      "supporting_postings": 0,
+      "evidence_n": 0,
+      "sample_n": 32,
+      "api_reported_count": 212,
+      "evidence": "API-reported search count is 212 total openings.",
+      "metric_key": "market_total_openings",
+      "posting_ids": [],
+      "confidence_rule": "API-reported search count=212 (query='Data Analyst'); sample coverage n=32 (65.3% relevant) -> Medium"
+    },
+    {
+      "statement": "Relevant analysed postings total 32 out of the fetched sample.",
+      "confidence": "Medium",
+      "supporting_postings": 32,
+      "evidence_n": 32,
+      "sample_n": 32,
+      "api_reported_count": null,
+      "evidence": "Relevant postings count is 32.",
+      "metric_key": "relevant_postings",
+      "posting_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "5963066900",
+        "5964774530",
+        "6000805227",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5991319463",
+        "5973111570",
+        "5964494066",
+        "5983333533",
+        "5975254354",
+        "5964782207",
+        "5993508417",
+        "5967974292",
+        "5993596793",
+        "5972595057",
+        "5970562569",
+        "5986479610",
+        "5989786317",
+        "5996255177",
+        "5985833675"
+      ],
+      "confidence_rule": "Relevant volume n=32 of 49 evaluated (relevance ratio=0.653) -> Medium"
+    },
+    {
+      "statement": "Salary disclosure is observed in 12.5% of the relevant analysed postings.",
+      "confidence": "Medium",
+      "supporting_postings": 32,
+      "evidence_n": 32,
+      "sample_n": 32,
+      "api_reported_count": null,
+      "evidence": "Salary disclosure share percentage is 12.5%.",
+      "metric_key": "salary_stats.disclosure_share_pct",
+      "posting_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "5963066900",
+        "5964774530",
+        "6000805227",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5991319463",
+        "5973111570",
+        "5964494066",
+        "5983333533",
+        "5975254354",
+        "5964782207",
+        "5993508417",
+        "5967974292",
+        "5993596793",
+        "5972595057",
+        "5970562569",
+        "5986479610",
+        "5989786317",
+        "5996255177",
+        "5985833675"
+      ],
+      "confidence_rule": "Pay disclosure share measured over relevant sample n=32 (High >= 30, Medium >= 10) [capped from High (warnings present)]"
+    },
+    {
+      "statement": "The median annual salary stands at INR 1350000.0 based on available disclosed data.",
+      "confidence": "Low",
+      "supporting_postings": 4,
+      "evidence_n": 4,
+      "sample_n": 32,
+      "api_reported_count": null,
+      "evidence": "Median salary is INR 1350000.0.",
+      "metric_key": "salary_stats.median",
+      "posting_ids": [
+        "5987233012",
+        "5964494066",
+        "5967974292",
+        "5993596793"
+      ],
+      "confidence_rule": "Disclosed salary evidence_n=4 of sample_n=32 (High >= 30, Medium >= 10), IQR consistency=0.472"
+    },
+    {
+      "statement": "SQL is the top technical skill, appearing in 4 postings.",
+      "confidence": "Low",
+      "supporting_postings": 4,
+      "evidence_n": 4,
+      "sample_n": 32,
+      "api_reported_count": null,
+      "evidence": "SQL appears in 4 postings.",
+      "metric_key": "top_skills.SQL",
+      "posting_ids": [
+        "5983734064",
+        "6000805227",
+        "5996767200",
+        "5993596793"
+      ],
+      "confidence_rule": "Skill 'SQL' evidence_n=4 of sample_n=32 (12.5%) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+    },
+    {
+      "statement": "The top 5 employers account for 21.9% of the market share, showing a fragmented employer structure.",
+      "confidence": "Low",
+      "supporting_postings": 32,
+      "evidence_n": 32,
+      "sample_n": 32,
+      "api_reported_count": null,
+      "evidence": "Top 5 employers share percentage is 21.9%.",
+      "metric_key": "top_5_employers_share_pct",
+      "posting_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "5963066900",
+        "5964774530",
+        "6000805227",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5991319463",
+        "5973111570",
+        "5964494066",
+        "5983333533",
+        "5975254354",
+        "5964782207",
+        "5993508417",
+        "5967974292",
+        "5993596793",
+        "5972595057",
+        "5970562569",
+        "5986479610",
+        "5989786317",
+        "5996255177",
+        "5985833675"
+      ],
+      "confidence_rule": "Employer concentration (fragmented): n=32, top_5_share=21.9% (consistency=0.219) -> Low"
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_band": {
+      "min": 975000.0,
+      "max": 1687500.0,
+      "currency": "INR",
+      "period": "annual",
+      "band_basis": "IQR_Q1_to_Q3",
+      "sample_count": 4,
+      "context_min": 600000.0,
+      "context_max": 1950000.0,
+      "small_sample_caveat": "Small compensation sample caveat (n=4 < 30); interpret quartile range cautiously.",
+      "selection_bias_note": "Selection-bias caveat: employers that choose to disclose compensation in postings may not be representative of all hiring employers in this market.",
+      "note": null
+    },
+    "top_skills": [
+      "SQL",
+      "Artificial Intelligence",
+      "Power BI",
+      "Python",
+      "API",
+      "Databricks",
+      "DAX",
+      "ERP",
+      "LIMS",
+      "Microsoft Azure"
+    ],
+    "top_skills_confidence": "Low",
+    "top_skills_confidence_rule": "Skills sample n=32, top-skill consistency=0.125 (High >= 0.7) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]",
+    "skill_evidence_note": "Skill frequencies are extracted strictly from Adzuna API description snippets (external job URLs were not scraped)."
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "classification_label": "Provisional demand-side classification",
+    "reason": "Moderate posting volume with a fragmented employer market structure and limited salary disclosure.",
+    "signals_used": [
+      "posting_volume",
+      "employer_market_structure",
+      "pay_disclosure_share_pct"
+    ],
+    "limitations_note": "Candidate supply, applicant volume, and actual time-to-hire were not measured. This classification is inferred strictly from available job-posting and employer-distribution signals."
+  },
+  "run_notes": {
+    "questions_and_answers": [],
+    "postings_analysed": 32,
+    "assumptions": [
+      "Normalized salaries to annual INR using 2080 hrs/yr, 260 days/yr, 52 wks/yr, and 12 mos/yr.",
+      "Search plan approval: auto-approved / pause disabled.",
+      "Adzuna predicted salaries are excluded as undisclosed by policy (0 predicted encountered in relevant postings).",
+      "Job descriptions are truncated Adzuna snippets (avg 500.0 chars, max 500 chars); URLs were not scraped."
+    ],
+    "warnings": [
+      "Primary model triggered fallback for RelevanceBatch [rate_or_tpm_limit via OpenAIRateLimitError, HTTP 429].",
+      "Adzuna descriptions appear truncated (avg 500.0 chars, max 500 chars across 32 relevant postings; 32 hit 480..500 char ceiling); skill confidence capped at Medium and extraction reflects snippet text only."
+    ]
+  },
+  "metrics_summary": {
+    "total_fetched": 50,
+    "duplicates_removed": 1,
+    "relevant_postings": 32,
+    "irrelevant_postings": 17,
+    "confidence_level": "Low",
+    "salary_stats": {
+      "currency": "INR",
+      "period": "annual",
+      "sample_count": 4,
+      "disclosed_count": 4,
+      "disclosure_share_pct": 12.5,
+      "predicted_count": 0,
+      "excluded_implausible_count": 0,
+      "min": 600000.0,
+      "p25": 975000.0,
+      "median": 1350000.0,
+      "p75": 1687500.0,
+      "max": 1950000.0,
+      "iqr": 712500.0,
+      "currency_conversion_note": null,
+      "note": null
+    },
+    "top_skills": [
+      {
+        "skill": "SQL",
+        "count": 4,
+        "share_pct": 12.5,
+        "category": "technical",
+        "posting_ids": [
+          "5983734064",
+          "6000805227",
+          "5996767200",
+          "5993596793"
+        ]
+      },
+      {
+        "skill": "Artificial Intelligence",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "technical",
+        "posting_ids": [
+          "5988869393",
+          "5985833675"
+        ]
+      },
+      {
+        "skill": "Power BI",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "technical",
+        "posting_ids": [
+          "5983734064",
+          "5996767200"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "technical",
+        "posting_ids": [
+          "6000805227",
+          "5993596793"
+        ]
+      },
+      {
+        "skill": "API",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5963066900"
+        ]
+      },
+      {
+        "skill": "Databricks",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5972408749"
+        ]
+      },
+      {
+        "skill": "DAX",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5983734064"
+        ]
+      },
+      {
+        "skill": "ERP",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5969568911"
+        ]
+      },
+      {
+        "skill": "LIMS",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5969568911"
+        ]
+      },
+      {
+        "skill": "Microsoft Azure",
+        "count": 1,
+        "share_pct": 3.1,
+        "category": "technical",
+        "posting_ids": [
+          "5967974292"
+        ]
+      }
+    ],
+    "top_general_competencies": [
+      {
+        "skill": "Data Analysis",
+        "count": 7,
+        "share_pct": 21.9,
+        "category": "general",
+        "posting_ids": [
+          "6000805227",
+          "5996767200",
+          "5988869393",
+          "5964494066",
+          "5975254354",
+          "5989786317",
+          "5996255177"
+        ]
+      },
+      {
+        "skill": "Data Modeling",
+        "count": 4,
+        "share_pct": 12.5,
+        "category": "general",
+        "posting_ids": [
+          "6000805227",
+          "5996767200",
+          "5983333533",
+          "5986479610"
+        ]
+      },
+      {
+        "skill": "Reporting",
+        "count": 4,
+        "share_pct": 12.5,
+        "category": "general",
+        "posting_ids": [
+          "5982300432",
+          "5983333533",
+          "5989786317",
+          "5996255177"
+        ]
+      },
+      {
+        "skill": "Business Insights",
+        "count": 3,
+        "share_pct": 9.4,
+        "category": "general",
+        "posting_ids": [
+          "6000805227",
+          "5996767200",
+          "5988869393"
+        ]
+      },
+      {
+        "skill": "Data Quality Assurance",
+        "count": 3,
+        "share_pct": 9.4,
+        "category": "general",
+        "posting_ids": [
+          "5996767200",
+          "5993596793",
+          "5989786317"
+        ]
+      },
+      {
+        "skill": "Automation",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "general",
+        "posting_ids": [
+          "6000805227",
+          "5975254354"
+        ]
+      },
+      {
+        "skill": "Business Intelligence",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "general",
+        "posting_ids": [
+          "5982300432",
+          "5988869393"
+        ]
+      },
+      {
+        "skill": "Dashboard Development",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "general",
+        "posting_ids": [
+          "5983734064",
+          "5983333533"
+        ]
+      },
+      {
+        "skill": "Data Governance",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "general",
+        "posting_ids": [
+          "5972408749",
+          "5989786317"
+        ]
+      },
+      {
+        "skill": "Data Interpretation",
+        "count": 2,
+        "share_pct": 6.2,
+        "category": "general",
+        "posting_ids": [
+          "5972370915",
+          "5983333533"
+        ]
+      }
+    ],
+    "top_employers": [
+      {
+        "employer": "Eurofins GSC IT DC",
+        "count": 2
+      },
+      {
+        "employer": "Smiths Detection",
+        "count": 2
+      },
+      {
+        "employer": "3M",
+        "count": 1
+      },
+      {
+        "employer": "Acme Services Private Limited",
+        "count": 1
+      },
+      {
+        "employer": "Aditi Tech Consulting Private Limited",
+        "count": 1
+      },
+      {
+        "employer": "ascendion",
+        "count": 1
+      },
+      {
+        "employer": "CertifyOS",
+        "count": 1
+      },
+      {
+        "employer": "Cushman & Wakefield",
+        "count": 1
+      },
+      {
+        "employer": "Danaher Corporation",
+        "count": 1
+      },
+      {
+        "employer": "eBay",
+        "count": 1
+      }
+    ],
+    "seniority_counts": {
+      "mid": 3,
+      "senior": 5,
+      "unspecified": 24
+    },
+    "posting_age_median_days": 10.4,
+    "posted_last_7_days_count": 9,
+    "posted_last_7_days_share_pct": 28.1,
+    "posted_last_30_days_count": 32,
+    "posted_last_30_days_share_pct": 100.0,
+    "recency_sample_size": 32,
+    "employers_sample_size": 32,
+    "skills_sample_size": 32,
+    "avg_description_length": 500.0,
+    "max_description_length": 500,
+    "truncated_snippets_count": 32,
+    "descriptions_truncated": true,
+    "extraction_completeness_ratio": 1.0,
+    "top_employer_share_pct": 6.2,
+    "top_5_employers_share_pct": 21.9,
+    "employer_leader_gap_pct": 0.0,
+    "employer_market_structure": "fragmented",
+    "component_confidences": {
+      "demand": {
+        "n": 32,
+        "confidence": "Medium",
+        "rule": "Relevant volume n=32 of 49 evaluated (relevance ratio=0.653) -> Medium"
+      },
+      "compensation": {
+        "n": 4,
+        "confidence": "Low",
+        "rule": "Disclosed salary evidence_n=4 of sample_n=32 (High >= 30, Medium >= 10), IQR consistency=0.472"
+      },
+      "skills": {
+        "n": 32,
+        "confidence": "Low",
+        "rule": "Skills sample n=32, top-skill consistency=0.125 (High >= 0.7) -> Low [capped at Medium (truncated Adzuna snippets; avg_len=500.0 <= 500)]"
+      },
+      "employer_concentration": {
+        "n": 32,
+        "confidence": "Low",
+        "rule": "Employer concentration (fragmented): n=32, top_5_share=21.9% (consistency=0.219) -> Low"
+      }
+    },
+    "run_timestamp": "2026-12-12T08:24:34.287786Z",
+    "market_counts_by_query": {
+      "Data Analyst": 212
+    },
+    "market_total_openings": 212,
+    "market_headline_query": "Data Analyst",
+    "market_headline_location": "Bangalore",
+    "market_headline_date_range_days": 30,
+    "market_query_details": [
+      {
+        "query": "Data Analyst",
+        "location": "Bangalore",
+        "country_code": "in",
+        "date_range_days": 30,
+        "page": 1,
+        "total_count": 212,
+        "returned_count": 50,
+        "fetched_at": "2026-12-12T08:24:34.784877+00:00",
+        "is_initial_primary": true,
+        "retry_step": 0
+      }
+    ],
+    "market_headline_label": "Adzuna indexed search matches for query 'Data Analyst' (where='Bangalore', max_days_old=30; not filtered for relevance, not deduplicated across title variants)",
+    "sampled_relevant_share_pct": 65.3,
+    "pipeline_counts": {
+      "raw_fetched": 50,
+      "duplicates_removed": 1,
+      "fetch_prefilter_irrelevant": 6,
+      "sent_to_extraction": 43,
+      "extraction_failed": 0,
+      "extraction_irrelevant": 11,
+      "relevant_analysed": 32,
+      "total_irrelevant": 17,
+      "reconciled_sum": 50,
+      "reconciled_ok": true,
+      "mismatch_detail": null
+    }
+  },
+  "data_quality": {
+    "run_timestamp": "2026-12-12T08:24:34.287786Z",
+    "role": "Data Analyst",
+    "location": "Bangalore",
+    "overall_confidence": "Low",
+    "pipeline_counts": {
+      "raw_fetched": 50,
+      "duplicates_removed": 1,
+      "fetch_prefilter_irrelevant": 6,
+      "sent_to_extraction": 43,
+      "extraction_failed": 0,
+      "extraction_irrelevant": 11,
+      "relevant_analysed": 32,
+      "total_irrelevant": 17,
+      "reconciled_sum": 50,
+      "reconciled_ok": true,
+      "mismatch_detail": null
+    },
+    "market_total_openings": 212,
+    "market_counts_by_query": {
+      "Data Analyst": 212
+    },
+    "market_headline_label": "Adzuna indexed search matches for query 'Data Analyst' (where='Bangalore', max_days_old=30; not filtered for relevance, not deduplicated across title variants)",
+    "sampled_postings_count": 49,
+    "sampled_relevant_share_pct": 65.3,
+    "salary_disclosed_count": 4,
+    "salary_disclosure_share_pct": 12.5,
+    "salary_sample_count": 4,
+    "salary_predicted_excluded_count": 0,
+    "salary_implausible_excluded_count": 0,
+    "avg_description_length": 500.0,
+    "max_description_length": 500,
+    "descriptions_truncated": true,
+    "extraction_failed_count": 0,
+    "models_used": [
+      {
+        "model_name": "gemini-2.5-flash",
+        "role": "main",
+        "calls": 1,
+        "input_tokens": 3757,
+        "output_tokens": 1347,
+        "total_tokens": 5104
+      },
+      {
+        "model_name": "gemini-flash-lite-latest",
+        "role": "fallback",
+        "calls": 1,
+        "input_tokens": 6209,
+        "output_tokens": 99,
+        "total_tokens": 6308
+      }
+    ],
+    "fallback_events": [
+      {
+        "schema_or_node": "OutputAudit",
+        "exception_type": "OpenAIInvalidRequestError",
+        "status_code": 400,
+        "reason_code": "invalid_request_or_schema_rejected",
+        "primary_model": "openai/gpt-oss-20b",
+        "fallback_model": "gemini-flash-lite-latest"
+      }
+    ],
+    "date_window_days": 30,
+    "supply_data_limitation": "Candidate supply, applicant counts, and actual time-to-hire are not available from Adzuna; hiring outlook is a demand-side proxy inferred solely from job postings.",
+    "adzuna_coverage_limitation": "Adzuna aggregates indexed job boards in supported countries only and is not an exhaustive census of hidden/internal or unindexed openings.",
+    "skills_snippet_limitation": "Skill frequencies are extracted strictly from Adzuna API description snippets (external job URLs were not scraped).",
+    "api_market_count_reproducibility_note": "Headline market open counts are reported directly by Adzuna per search query at fetch time (persisted in run_cache/) and are not filtered for relevance or de-duplicated across title variants; they are API-reported search counts rather than sums derived from evidence.json rows."
+  },
+  "retry_count": 0,
+  "broadened": [],
+  "fetch_errors": [],
+  "consistency_checks_passed": true
+}

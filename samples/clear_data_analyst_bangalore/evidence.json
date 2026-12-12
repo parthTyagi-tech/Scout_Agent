@@ -1,0 +1,2700 @@
+{
+  "schema_version": "1.1",
+  "run_timestamp": "2026-12-12T08:24:34.287786+00:00",
+  "thread_id": "sample-clear-data-analyst-bangalore",
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "search_date_range_days": 30,
+  "market_counts_by_query": {
+    "Data Analyst": 212
+  },
+  "market_total_openings": 212,
+  "market_headline_query": "Data Analyst",
+  "market_headline_location": "Bangalore",
+  "market_headline_date_range_days": 30,
+  "market_query_details": [
+    {
+      "query": "Data Analyst",
+      "location": "Bangalore",
+      "country_code": "in",
+      "date_range_days": 30,
+      "page": 1,
+      "total_count": 212,
+      "returned_count": 50,
+      "fetched_at": "2026-12-12T08:24:34.784877+00:00",
+      "is_initial_primary": true,
+      "retry_step": 0
+    }
+  ],
+  "pipeline_counts": {
+    "raw_fetched": 50,
+    "duplicates_removed": 1,
+    "fetch_prefilter_irrelevant": 6,
+    "sent_to_extraction": 43,
+    "extraction_failed": 0,
+    "extraction_irrelevant": 11,
+    "relevant_analysed": 32,
+    "total_irrelevant": 17,
+    "reconciled_sum": 50,
+    "reconciled_ok": true,
+    "mismatch_detail": null
+  },
+  "canonical_skill_map": {
+    "AI": "Artificial Intelligence",
+    "API": "API",
+    "Analyze and interpret results": "Data Interpretation",
+    "Application Development": "Application Development",
+    "Auditor Support": "Auditor Support",
+    "Automation": "Automation",
+    "Azure": "Microsoft Azure",
+    "Business Analysis": "Business Analysis",
+    "Business Intelligence": "Business Intelligence",
+    "Clinical Data Analysis": "Clinical Data Analysis",
+    "Clinical/R&D Analytics": "Clinical R&D Analytics",
+    "Collaborate with Innovative 3Mers Around the World": "Global Collaboration",
+    "Credit Risk": "Credit Risk",
+    "DAX": "DAX",
+    "Data Analysis": "Data Analysis",
+    "Data Analytics": "Data Analysis",
+    "Data Discovery": "Data Discovery",
+    "Data Science": "Data Science",
+    "Data Validation": "Data Validation",
+    "Databricks": "Databricks",
+    "Design relational databases": "Database Design",
+    "Determining organizational goals": "Goal Setting",
+    "ERP": "ERP",
+    "ETL/ELT operations": "ETL Operations",
+    "Expected Credit Loss (ECL) computation and reporting process": "Credit Loss Computation",
+    "IT solutions development": "IT Solutions Development",
+    "Intelligent Automation": "Intelligent Automation",
+    "LIMS": "LIMS",
+    "Managing master data": "Master Data Management",
+    "Mining data": "Data Mining",
+    "PL/SQL": "PL/SQL",
+    "Power BI": "Power BI",
+    "Power Query": "Power Query",
+    "Prepare ECL and portfolio reports": "Portfolio Reporting",
+    "PySpark": "PySpark",
+    "Python": "Python",
+    "Risk Analytics": "Risk Analytics",
+    "SAP": "SAP",
+    "SAS": "SAS",
+    "SQL": "SQL",
+    "Salesforce": "Salesforce",
+    "Track portfolio health": "Portfolio Management",
+    "UPI": "UPI",
+    "academic excellence": "Academic Excellence",
+    "accept payments": "Payment Processing",
+    "actionable business insights": "Business Insights",
+    "analytics": "Data Analysis",
+    "analyze financial data": "Financial Data Analysis",
+    "analyzing large datasets": "Big Data Analysis",
+    "automating provider licensing": "Workflow Automation",
+    "automating workflows": "Workflow Automation",
+    "automation": "Automation",
+    "blockchain research": "Blockchain Research",
+    "collaborate with various stakeholders": "Stakeholder Collaboration",
+    "collections efficiency": "Collections Management",
+    "continuous improvement": "Continuous Improvement",
+    "credentialing": "Credentialing",
+    "customer portal management": "Customer Portal Management",
+    "dashboards": "Dashboard Development",
+    "dashboards and reports development": "Dashboard Development",
+    "data analysis": "Data Analysis",
+    "data cleansing, validation, and quality checks": "Data Quality Assurance",
+    "data engineering concepts": "Data Engineering Concepts",
+    "data integration and modelling": "Data Modeling",
+    "data modeling": "Data Modeling",
+    "data modelling": "Data Modeling",
+    "data preparation lifecycle": "Data Preparation",
+    "data quality": "Data Quality Assurance",
+    "data validation": "Data Validation",
+    "data warehouses": "Data Warehousing",
+    "data-driven decision-making": "Data-Driven Decision Making",
+    "data-driven solutions": "Data-Driven Solutions",
+    "database": "Database Management",
+    "delinquency buckets": "Delinquency Analysis",
+    "deployment and adoption": "Software Deployment",
+    "descriptive, predictive, and emerging AI-enabled analytics": "Advanced Analytics",
+    "developing risk controls": "Risk Management",
+    "developing scalable reporting solutions": "Reporting Solutions",
+    "development opportunities": "Professional Development",
+    "digital transformation initiatives": "Digital Transformation",
+    "documentation": "Technical Documentation",
+    "early warning signals": "Early Warning Systems",
+    "ecommerce leader": "E-Commerce",
+    "end-to-end delivery": "End-to-End Delivery",
+    "energized problem solvers": "Problem Solving",
+    "engaging with communities, business and government": "Community Engagement",
+    "enrollment": "Enrollment Management",
+    "ensuring data quality": "Data Quality Assurance",
+    "execution of Data science projects": "Data Science",
+    "experience design": "User Experience Design",
+    "fintech product experience": "Fintech",
+    "functional requirements analysis": "Requirements Analysis",
+    "generating actionable insights": "Business Insights",
+    "governance": "Data Governance",
+    "grow revenue": "Revenue Growth",
+    "identification, validation, and migration of Data Quality (DQ) rules": "Data Governance",
+    "intelligent applications": "Intelligent Applications",
+    "interactive visualizations": "Data Visualization",
+    "interpret data": "Data Interpretation",
+    "monitor data workflows": "Workflow Monitoring",
+    "network monitoring": "Network Monitoring",
+    "online and offline payments": "Payment Processing",
+    "operations leverage": "Operations Management",
+    "partnering with stakeholders": "Stakeholder Collaboration",
+    "personalized and technology-enabled education": "Educational Technology",
+    "problem framing": "Problem Framing",
+    "programmatic media": "Programmatic Advertising",
+    "reinvent the future of ecommerce": "E-Commerce",
+    "reporting": "Reporting",
+    "reports": "Reporting",
+    "roll rates": "Roll Rate Analysis",
+    "social impact consulting": "Social Impact Consulting",
+    "software engineering": "Software Engineering",
+    "supporting regulatory reporting": "Regulatory Reporting",
+    "track payments performance": "Payment Performance Tracking",
+    "transforming complex data into actionable business insights": "Business Insights",
+    "transforming fragmented reporting": "Reporting",
+    "troubleshooting": "Troubleshooting",
+    "version control": "Version Control",
+    "vintage curves": "Vintage Analysis",
+    "workforce transformation": "Workforce Transformation"
+  },
+  "skill_category_map": {
+    "Artificial Intelligence": "technical",
+    "API": "technical",
+    "Data Interpretation": "general",
+    "Application Development": "general",
+    "Auditor Support": "general",
+    "Automation": "general",
+    "Microsoft Azure": "technical",
+    "Business Analysis": "general",
+    "Business Intelligence": "general",
+    "Clinical Data Analysis": "general",
+    "Clinical R&D Analytics": "general",
+    "Global Collaboration": "general",
+    "Credit Risk": "general",
+    "DAX": "technical",
+    "Data Analysis": "general",
+    "Data Discovery": "general",
+    "Data Science": "general",
+    "Data Validation": "general",
+    "Databricks": "technical",
+    "Database Design": "general",
+    "Goal Setting": "general",
+    "ERP": "technical",
+    "ETL Operations": "general",
+    "Credit Loss Computation": "general",
+    "IT Solutions Development": "general",
+    "Intelligent Automation": "general",
+    "LIMS": "technical",
+    "Master Data Management": "general",
+    "Data Mining": "general",
+    "PL/SQL": "technical",
+    "Power BI": "technical",
+    "Power Query": "technical",
+    "Portfolio Reporting": "general",
+    "PySpark": "technical",
+    "Python": "technical",
+    "Risk Analytics": "general",
+    "SAP": "technical",
+    "SAS": "technical",
+    "SQL": "technical",
+    "Salesforce": "technical",
+    "Portfolio Management": "general",
+    "UPI": "technical",
+    "Academic Excellence": "general",
+    "Payment Processing": "general",
+    "Business Insights": "general",
+    "Financial Data Analysis": "general",
+    "Big Data Analysis": "general",
+    "Workflow Automation": "general",
+    "Blockchain Research": "general",
+    "Stakeholder Collaboration": "general",
+    "Collections Management": "general",
+    "Continuous Improvement": "general",
+    "Credentialing": "general",
+    "Customer Portal Management": "general",
+    "Dashboard Development": "general",
+    "Data Quality Assurance": "general",
+    "Data Engineering Concepts": "general",
+    "Data Modeling": "general",
+    "Data Preparation": "general",
+    "Data Warehousing": "general",
+    "Data-Driven Decision Making": "general",
+    "Data-Driven Solutions": "general",
+    "Database Management": "general",
+    "Delinquency Analysis": "general",
+    "Software Deployment": "general",
+    "Advanced Analytics": "general",
+    "Risk Management": "general",
+    "Reporting Solutions": "general",
+    "Professional Development": "general",
+    "Digital Transformation": "general",
+    "Technical Documentation": "general",
+    "Early Warning Systems": "general",
+    "E-Commerce": "general",
+    "End-to-End Delivery": "general",
+    "Problem Solving": "general",
+    "Community Engagement": "general",
+    "Enrollment Management": "general",
+    "User Experience Design": "general",
+    "Fintech": "general",
+    "Requirements Analysis": "general",
+    "Data Governance": "general",
+    "Revenue Growth": "general",
+    "Intelligent Applications": "general",
+    "Data Visualization": "general",
+    "Workflow Monitoring": "general",
+    "Network Monitoring": "general",
+    "Operations Management": "general",
+    "Educational Technology": "general",
+    "Problem Framing": "general",
+    "Programmatic Advertising": "general",
+    "Reporting": "general",
+    "Roll Rate Analysis": "general",
+    "Social Impact Consulting": "general",
+    "Software Engineering": "general",
+    "Regulatory Reporting": "general",
+    "Payment Performance Tracking": "general",
+    "Troubleshooting": "general",
+    "Version Control": "general",
+    "Vintage Analysis": "general",
+    "Workforce Transformation": "general"
+  },
+  "excluded_role_skills": [],
+  "rows": [
+    {
+      "id": "5982438950",
+      "title": "Data Analyst",
+      "company": "IBM",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-29T12:43:51+00:00",
+      "url": "https://www.adzuna.in/details/5982438950?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Introduction Retail Media Data Operations Analyst: The Retail Media Data Operations Analyst is responsible for transforming fragmented reporting from retail media networks, third-party media partners, retailers, and measurement providers into standardized, validated, analysis-ready datasets. This role serves as the operational bridge between media activation, partner reporting, Business Intelligence, and client analytics. The analyst will manage the data preparation lifecycle from reporting int\u2026",
+      "status": "duplicate",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Dropped before analysis as duplicate posting (ID or title+company+location).",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded: duplicate posting removed in fetch_prefilter.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5969568911",
+      "title": "Data Analyst",
+      "company": "Eurofins GSC IT DC",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-18T06:48:50+00:00",
+      "url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description About Eurofins IT Solutions India Pvt Ltd Eurofins IT Solutions India Pvt Ltd (A CMMI Level 3 Company) is a 100% full owned subsidiary of Eurofins. This young captive centre located in Bangalore was established in 2012 to be the largest IT Solutions group within Eurofins to cater to all the internal IT business needs. The primary focus of the IT Solutions group is to develop the next generation LIMS (Lab Information Management System), customer portals, e-commerce solutions, ERP\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore with unspecified seniority.",
+      "raw_skills": [
+        "LIMS",
+        "ERP",
+        "IT solutions development",
+        "customer portal management"
+      ],
+      "canonical_skills": [
+        "LIMS",
+        "ERP",
+        "IT Solutions Development",
+        "Customer Portal Management"
+      ],
+      "technical_skills": [
+        "LIMS",
+        "ERP"
+      ],
+      "general_competencies": [
+        "IT Solutions Development",
+        "Customer Portal Management"
+      ],
+      "skill_categories": {
+        "LIMS": "technical",
+        "ERP": "technical",
+        "IT Solutions Development": "general",
+        "Customer Portal Management": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5983734064",
+      "title": "Data Analyst",
+      "company": "Smiths Detection",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-01T07:05:49+00:00",
+      "url": "https://www.adzuna.in/details/5983734064?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Duties: Power BI Development Develop interactive, user-friendly dashboards and reports in Power BI Build effective data models using DAX and Power Query Maintain version control and documentation of dashboards Maintain / Troubleshoot existing Power BI reports/dashboards and making necessary arrangements for data refresh as per required frequencies. SQL & Data Handling Write and optimize SQL queries for data extraction, transformation, and validation Perform data validation and q\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore requiring technical skills like Power BI, DAX, and SQL.",
+      "raw_skills": [
+        "Power BI",
+        "DAX",
+        "Power Query",
+        "SQL",
+        "dashboards and reports development",
+        "version control",
+        "documentation",
+        "data validation",
+        "troubleshooting"
+      ],
+      "canonical_skills": [
+        "Power BI",
+        "DAX",
+        "Power Query",
+        "SQL",
+        "Dashboard Development",
+        "Version Control",
+        "Technical Documentation",
+        "Data Validation",
+        "Troubleshooting"
+      ],
+      "technical_skills": [
+        "Power BI",
+        "DAX",
+        "Power Query",
+        "SQL"
+      ],
+      "general_competencies": [
+        "Dashboard Development",
+        "Version Control",
+        "Technical Documentation",
+        "Data Validation",
+        "Troubleshooting"
+      ],
+      "skill_categories": {
+        "Power BI": "technical",
+        "DAX": "technical",
+        "Power Query": "technical",
+        "SQL": "technical",
+        "Dashboard Development": "general",
+        "Version Control": "general",
+        "Technical Documentation": "general",
+        "Data Validation": "general",
+        "Troubleshooting": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5989783492",
+      "title": "Data Analyst",
+      "company": "India\u2019s first online school",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-04T22:07:50+00:00",
+      "url": "https://www.adzuna.in/details/5989783492?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Title: Data Analyst Location: Onsite - Bengaluru, Karnataka Employment Type: Full-Time Experience: 2-4 years in a data analyst role About Us 21K School is an India-born, globally oriented online school delivering personalised and technology-enabled education to 7,500 students across 70 countries. We believe quality education should not be constrained by geography. Our model brings together academic excellence, innovative technology, and strong parent engagement to create a flexible, learner\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "mid",
+      "relevance_reason": "Data Analyst role in Bangalore requiring 2-4 years of experience.",
+      "raw_skills": [
+        "personalized and technology-enabled education",
+        "academic excellence"
+      ],
+      "canonical_skills": [
+        "Educational Technology",
+        "Academic Excellence"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Educational Technology",
+        "Academic Excellence"
+      ],
+      "skill_categories": {
+        "Educational Technology": "general",
+        "Academic Excellence": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5987239980",
+      "title": "Data Analyst",
+      "company": "ascendion",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-03T09:43:44+00:00",
+      "url": "https://www.adzuna.in/details/5987239980?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About Ascendion Ascendion is a leader in AI-Native platform driven software engineering company that underwrites outcomes, helping businesses innovate faster, smarter, and with greater impact. We partner with Global 2000 clients across North America, UK, Europe, and APAC to solve complex challenges in data, experience design, software product engineering, and workforce transformation. Powered by expert engineers, thousands of AI agents, and our Engineering to the Power of AI\u2122 (EngineeringAI) me\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst position in Bangalore with AI-native platform context.",
+      "raw_skills": [
+        "software engineering",
+        "experience design",
+        "workforce transformation"
+      ],
+      "canonical_skills": [
+        "Software Engineering",
+        "User Experience Design",
+        "Workforce Transformation"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Software Engineering",
+        "User Experience Design",
+        "Workforce Transformation"
+      ],
+      "skill_categories": {
+        "Software Engineering": "general",
+        "User Experience Design": "general",
+        "Workforce Transformation": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5972370915",
+      "title": "Data Analyst",
+      "company": "Gururo",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-20T09:33:51+00:00",
+      "url": "https://www.adzuna.in/details/5972370915?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Responsibilities: Determining organizational goals. Mining data from different sources. Managing master data by creating, updating, cleaning, and trimming data. Grant technical expertise on cleaning, trimming, and storage of data. Analyze and interpret results. Identify trends, correlations, and patterns in complicated data. Present findings and concise data reports which include management of data sources, security, and metadata. Design relational databases and data systems. Work with high\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore focusing on master data management and relational databases.",
+      "raw_skills": [
+        "Determining organizational goals",
+        "Mining data",
+        "Managing master data",
+        "Analyze and interpret results",
+        "Design relational databases"
+      ],
+      "canonical_skills": [
+        "Goal Setting",
+        "Data Mining",
+        "Master Data Management",
+        "Data Interpretation",
+        "Database Design"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Goal Setting",
+        "Data Mining",
+        "Master Data Management",
+        "Data Interpretation",
+        "Database Design"
+      ],
+      "skill_categories": {
+        "Goal Setting": "general",
+        "Data Mining": "general",
+        "Master Data Management": "general",
+        "Data Interpretation": "general",
+        "Database Design": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5982300432",
+      "title": "Data Analyst",
+      "company": "IBM",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-29T09:41:51+00:00",
+      "url": "https://www.adzuna.in/details/5982300432?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Introduction Retail Media Data Operations Analyst: The Retail Media Data Operations Analyst is responsible for transforming fragmented reporting from retail media networks, third-party media partners, retailers, and measurement providers into standardized, validated, analysis-ready datasets. This role serves as the operational bridge between media activation, partner reporting, Business Intelligence, and client analytics. The analyst will manage the data preparation lifecycle from reporting int\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Retail Media Data Operations Analyst role in Bangalore.",
+      "raw_skills": [
+        "transforming fragmented reporting",
+        "data preparation lifecycle",
+        "Business Intelligence"
+      ],
+      "canonical_skills": [
+        "Reporting",
+        "Data Preparation",
+        "Business Intelligence"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Reporting",
+        "Data Preparation",
+        "Business Intelligence"
+      ],
+      "skill_categories": {
+        "Reporting": "general",
+        "Data Preparation": "general",
+        "Business Intelligence": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5963066900",
+      "title": "Data Analyst",
+      "company": "CertifyOS",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-12T18:12:38+00:00",
+      "url": "https://www.adzuna.in/details/5963066900?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About CertifyOS CertifyOS is building the data infrastructure that powers modern healthcare. Today, healthcare organizations rely on fragmented and outdated provider data. This creates unnecessary administrative work, regulatory risk, and higher costs across the system. We\u2019re solving that problem. Our API-first platform automates provider licensing, enrollment, credentialing, and network monitoring by connecting directly to hundreds of primary data sources. We help healthcare organizations main\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore within a healthcare data infrastructure company.",
+      "raw_skills": [
+        "API",
+        "automating provider licensing",
+        "enrollment",
+        "credentialing",
+        "network monitoring"
+      ],
+      "canonical_skills": [
+        "API",
+        "Workflow Automation",
+        "Enrollment Management",
+        "Credentialing",
+        "Network Monitoring"
+      ],
+      "technical_skills": [
+        "API"
+      ],
+      "general_competencies": [
+        "Workflow Automation",
+        "Enrollment Management",
+        "Credentialing",
+        "Network Monitoring"
+      ],
+      "skill_categories": {
+        "API": "technical",
+        "Workflow Automation": "general",
+        "Enrollment Management": "general",
+        "Credentialing": "general",
+        "Network Monitoring": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5964774530",
+      "title": "Data Analyst",
+      "company": "Fam",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-13T22:20:16+00:00",
+      "url": "https://www.adzuna.in/details/5964774530?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About Fam (previously FamPay) Fam is India\u2019s first payments app for everyone above 11. FamApp helps make online and offline payments through UPI and FamCard. We are on a mission to raise a new, financially aware generation, and drive 250 million young users in India to kickstart their financial journey super early in their life. We\u2019re reimagining how the next generation experiences fintech\u2014going beyond payments to build a lifestyle brand that blends money, identity, and everyday experiences int\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore for a fintech payments application.",
+      "raw_skills": [
+        "UPI",
+        "online and offline payments",
+        "fintech product experience"
+      ],
+      "canonical_skills": [
+        "UPI",
+        "Payment Processing",
+        "Fintech"
+      ],
+      "technical_skills": [
+        "UPI"
+      ],
+      "general_competencies": [
+        "Payment Processing",
+        "Fintech"
+      ],
+      "skill_categories": {
+        "UPI": "technical",
+        "Payment Processing": "general",
+        "Fintech": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "6000805227",
+      "title": "Data Analyst",
+      "company": "Kyndryl",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-12T12:46:17+00:00",
+      "url": "https://www.adzuna.in/details/6000805227?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Your role We are looking for a Data Analyst with expertise in Risk Analytics, Credit Risk, Data Analytics, and Automation. The role involves analyzing large datasets, developing risk controls, supporting regulatory reporting, automating workflows, and generating actionable insights using SQL, PL/SQL, Python, SAS, PySpark, and cloud-based data platforms. What will you do * Participate in functional requirements analysis and provide precise knowledge on data modeling. * Explore data sources, comp\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore with matching technical skills.",
+      "raw_skills": [
+        "SQL",
+        "PL/SQL",
+        "Python",
+        "SAS",
+        "PySpark",
+        "Risk Analytics",
+        "Credit Risk",
+        "Data Analytics",
+        "Automation",
+        "analyzing large datasets",
+        "developing risk controls",
+        "supporting regulatory reporting",
+        "automating workflows",
+        "generating actionable insights",
+        "functional requirements analysis",
+        "data modeling"
+      ],
+      "canonical_skills": [
+        "SQL",
+        "PL/SQL",
+        "Python",
+        "SAS",
+        "PySpark",
+        "Risk Analytics",
+        "Credit Risk",
+        "Data Analysis",
+        "Automation",
+        "Big Data Analysis",
+        "Risk Management",
+        "Regulatory Reporting",
+        "Workflow Automation",
+        "Business Insights",
+        "Requirements Analysis",
+        "Data Modeling"
+      ],
+      "technical_skills": [
+        "SQL",
+        "PL/SQL",
+        "Python",
+        "SAS",
+        "PySpark"
+      ],
+      "general_competencies": [
+        "Risk Analytics",
+        "Credit Risk",
+        "Data Analysis",
+        "Automation",
+        "Big Data Analysis",
+        "Risk Management",
+        "Regulatory Reporting",
+        "Workflow Automation",
+        "Business Insights",
+        "Requirements Analysis",
+        "Data Modeling"
+      ],
+      "skill_categories": {
+        "SQL": "technical",
+        "PL/SQL": "technical",
+        "Python": "technical",
+        "SAS": "technical",
+        "PySpark": "technical",
+        "Risk Analytics": "general",
+        "Credit Risk": "general",
+        "Data Analysis": "general",
+        "Automation": "general",
+        "Big Data Analysis": "general",
+        "Risk Management": "general",
+        "Regulatory Reporting": "general",
+        "Workflow Automation": "general",
+        "Business Insights": "general",
+        "Requirements Analysis": "general",
+        "Data Modeling": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5972408749",
+      "title": "Data Analyst",
+      "company": "Aditi Tech Consulting Private Limited",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-20T09:41:04+00:00",
+      "url": "https://www.adzuna.in/details/5972408749?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Summary: This position involves the identification, validation, and migration of Data Quality (DQ) rules from SAP to Databricks. The role requires a strong understanding of SAP data structures and Databricks platforms to ensure data quality and integrity throughout the migration process. Job Responsibilities: Data Discovery: Identify SAP tables and fields used for existing DQ rules and reports, and locate the corresponding data in Databricks. Data Validation: Validate data across all layers (br\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore focusing on data quality and migration.",
+      "raw_skills": [
+        "SAP",
+        "Databricks",
+        "identification, validation, and migration of Data Quality (DQ) rules",
+        "Data Discovery",
+        "Data Validation"
+      ],
+      "canonical_skills": [
+        "SAP",
+        "Databricks",
+        "Data Governance",
+        "Data Discovery",
+        "Data Validation"
+      ],
+      "technical_skills": [
+        "SAP",
+        "Databricks"
+      ],
+      "general_competencies": [
+        "Data Governance",
+        "Data Discovery",
+        "Data Validation"
+      ],
+      "skill_categories": {
+        "SAP": "technical",
+        "Databricks": "technical",
+        "Data Governance": "general",
+        "Data Discovery": "general",
+        "Data Validation": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5979238099",
+      "title": "Data Analyst",
+      "company": "Zimmer Biomet",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-26T12:42:37+00:00",
+      "url": "https://www.adzuna.in/details/5979238099?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "At Zimmer Biomet, we believe in pushing the boundaries of innovation and driving our mission forward. As a global medical technology leader for nearly 100 years, a patient's mobility is enhanced by a Zimmer Biomet product or technology every 8 seconds. As a Zimmer Biomet team member, you will share in our commitment to providing mobility and renewed life to people around the world. To support our talent team, we focus on development opportunities, robust employee resource groups (ERGs), a flexi\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore.",
+      "raw_skills": [
+        "development opportunities"
+      ],
+      "canonical_skills": [
+        "Professional Development"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Professional Development"
+      ],
+      "skill_categories": {
+        "Professional Development": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5995666089",
+      "title": "Data Analyst",
+      "company": "Danaher Corporation",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-09T12:44:10+00:00",
+      "url": "https://www.adzuna.in/details/5995666089?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Bring more to life. Are you ready to accelerate your potential and make a real difference within life sciences, diagnostics and biotechnology? At Cytiva, one of Danaher's (https://danaher.com/our-businesses) 15 operating companies, our work saves lives-and we're all united by a shared commitment to innovate for tangible impact. You'll thrive in a culture of belonging where you and your unique viewpoint matter. And by harnessing Danaher's system of continuous improvement, you help turn ideas int\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore.",
+      "raw_skills": [
+        "continuous improvement"
+      ],
+      "canonical_skills": [
+        "Continuous Improvement"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Continuous Improvement"
+      ],
+      "skill_categories": {
+        "Continuous Improvement": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "6000804540",
+      "title": "Data Analyst",
+      "company": "Insight Global",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-12T12:46:12+00:00",
+      "url": "https://www.adzuna.in/details/6000804540?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Skills and Requirements We are a company committed to creating diverse and inclusive environments where people can bring their full, authentic selves to work every day. We are an equal employment opportunity/affirmative action employer that believes everyone matters. Qualified candidates will receive consideration for employment without regard to race, color, ethnicity, religion, sex (including pregnancy), sexual orientation, gender identity and expression, marital status, natio\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5996767200",
+      "title": "Senior Data Analyst",
+      "company": "Smiths Detection",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-10T07:20:23+00:00",
+      "url": "https://www.adzuna.in/details/5996767200?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Job Purpose: The Senior Data Analyst is responsible for transforming complex data into actionable business insights, developing scalable reporting solutions, ensuring data quality, and partnering with stakeholders to drive data-driven decision-making. The role requires expertise in SQL, Power BI, data modelling,analytics, and data engineering concepts. Duties: Power BI & Reporting Design, develop, and maintain enterprise-scale Power BI dashboards and reporting solutions. Develop\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Senior Data Analyst role in Bangalore. Allowed since seniority filter is not explicitly restricted to Junior.",
+      "raw_skills": [
+        "SQL",
+        "Power BI",
+        "transforming complex data into actionable business insights",
+        "developing scalable reporting solutions",
+        "ensuring data quality",
+        "partnering with stakeholders",
+        "data-driven decision-making",
+        "data modelling",
+        "analytics",
+        "data engineering concepts"
+      ],
+      "canonical_skills": [
+        "SQL",
+        "Power BI",
+        "Business Insights",
+        "Reporting Solutions",
+        "Data Quality Assurance",
+        "Stakeholder Collaboration",
+        "Data-Driven Decision Making",
+        "Data Modeling",
+        "Data Analysis",
+        "Data Engineering Concepts"
+      ],
+      "technical_skills": [
+        "SQL",
+        "Power BI"
+      ],
+      "general_competencies": [
+        "Business Insights",
+        "Reporting Solutions",
+        "Data Quality Assurance",
+        "Stakeholder Collaboration",
+        "Data-Driven Decision Making",
+        "Data Modeling",
+        "Data Analysis",
+        "Data Engineering Concepts"
+      ],
+      "skill_categories": {
+        "SQL": "technical",
+        "Power BI": "technical",
+        "Business Insights": "general",
+        "Reporting Solutions": "general",
+        "Data Quality Assurance": "general",
+        "Stakeholder Collaboration": "general",
+        "Data-Driven Decision Making": "general",
+        "Data Modeling": "general",
+        "Data Analysis": "general",
+        "Data Engineering Concepts": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5987233012",
+      "title": "Sr. Data Analyst",
+      "company": "Time Hack Consulting",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-03T09:40:21+00:00",
+      "url": "https://www.adzuna.in/details/5987233012?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Key responsibilities \u2022 Own the Expected Credit Loss (ECL) computation and reporting process under Ind AS 109 including staging, PD, LGD and EAD inputs, and monthly / quarterly provisioning numbers. \u2022 Prepare ECL and portfolio reports for Finance, Risk, Auditors and Management; support statutory audits and regulatory reviews with clear documentation. \u2022 Track portfolio health across products \u2013 vintage curves, roll rates, delinquency buckets, collections efficiency and early warning signals. \u2022 Bui\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Sr. Data Analyst role in Bangalore. Allowed since seniority filter is not explicitly restricted to Junior.",
+      "raw_skills": [
+        "Expected Credit Loss (ECL) computation and reporting process",
+        "Prepare ECL and portfolio reports",
+        "Track portfolio health",
+        "vintage curves",
+        "roll rates",
+        "delinquency buckets",
+        "collections efficiency",
+        "early warning signals"
+      ],
+      "canonical_skills": [
+        "Credit Loss Computation",
+        "Portfolio Reporting",
+        "Portfolio Management",
+        "Vintage Analysis",
+        "Roll Rate Analysis",
+        "Delinquency Analysis",
+        "Collections Management",
+        "Early Warning Systems"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Credit Loss Computation",
+        "Portfolio Reporting",
+        "Portfolio Management",
+        "Vintage Analysis",
+        "Roll Rate Analysis",
+        "Delinquency Analysis",
+        "Collections Management",
+        "Early Warning Systems"
+      ],
+      "skill_categories": {
+        "Credit Loss Computation": "general",
+        "Portfolio Reporting": "general",
+        "Portfolio Management": "general",
+        "Vintage Analysis": "general",
+        "Roll Rate Analysis": "general",
+        "Delinquency Analysis": "general",
+        "Collections Management": "general",
+        "Early Warning Systems": "general"
+      },
+      "raw_salary": {
+        "min": 1200000.0,
+        "max": 2000000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "annual",
+      "annual_normalised_salary": 1600000.0,
+      "normalization_formula": "annual = midpoint(1,600,000.00) * 1 [annual]",
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample & compensation stats (annualized INR 1,600,000.00).",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5988869393",
+      "title": "Senior Data Analyst",
+      "company": "Eurofins GSC IT DC",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-04T07:24:41+00:00",
+      "url": "https://www.adzuna.in/details/5988869393?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Data, Analytics, AI & Digital Solutions Specialist Experience: 7\u201310 Years Core Expertise: Data Analytics, Business Intelligence, AI, Application Development and Intelligent Automation Role Overview We are looking for a technology-driven professional with strong expertise in Data Analytics, Artificial Intelligence and Digital Solutions to support business functions and leadership in developing data-driven solutions, intelligent applications and actionable business insights. The i\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Senior Data Analyst role in Bangalore. Allowed since seniority filter is not explicitly restricted to Junior.",
+      "raw_skills": [
+        "Data Analytics",
+        "Business Intelligence",
+        "AI",
+        "Application Development",
+        "Intelligent Automation",
+        "data-driven solutions",
+        "intelligent applications",
+        "actionable business insights"
+      ],
+      "canonical_skills": [
+        "Data Analysis",
+        "Business Intelligence",
+        "Artificial Intelligence",
+        "Application Development",
+        "Intelligent Automation",
+        "Data-Driven Solutions",
+        "Intelligent Applications",
+        "Business Insights"
+      ],
+      "technical_skills": [
+        "Artificial Intelligence"
+      ],
+      "general_competencies": [
+        "Data Analysis",
+        "Business Intelligence",
+        "Application Development",
+        "Intelligent Automation",
+        "Data-Driven Solutions",
+        "Intelligent Applications",
+        "Business Insights"
+      ],
+      "skill_categories": {
+        "Data Analysis": "general",
+        "Business Intelligence": "general",
+        "Artificial Intelligence": "technical",
+        "Application Development": "general",
+        "Intelligent Automation": "general",
+        "Data-Driven Solutions": "general",
+        "Intelligent Applications": "general",
+        "Business Insights": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5996252513",
+      "title": "Data Analyst II",
+      "company": "MiQ",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-09T22:13:58+00:00",
+      "url": "https://www.adzuna.in/details/5996252513?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Role: Data Analyst II - PDS Location: Bengaluru What you\u2019ll do We\u2019re MiQ, a global programmatic media partner for marketers and agencies. Our people are at the heart of everything we do, so you will be too. No matter the role or the location, we\u2019re all united in the vision to lead the programmatic industry and make it better. As a Data Analyst II in our data science department, you\u2019ll have the chance to: \u25cf Be a part of execution of Data science projects and a key player in promo\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "mid",
+      "relevance_reason": "The posting is for a Data Analyst II role in Bangalore, India, matching the target criteria.",
+      "raw_skills": [
+        "execution of Data science projects",
+        "programmatic media"
+      ],
+      "canonical_skills": [
+        "Data Science",
+        "Programmatic Advertising"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Data Science",
+        "Programmatic Advertising"
+      ],
+      "skill_categories": {
+        "Data Science": "general",
+        "Programmatic Advertising": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5997996462",
+      "title": "Senior Data Analyst",
+      "company": "Scripbox",
+      "location": "Richmond Town, Bangalore",
+      "created": "2026-12-10T20:50:04+00:00",
+      "url": "https://www.adzuna.in/details/5997996462?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Senior Data Analyst Job Title: Senior Data Analyst Experience Required: 5 to 8 years Location: Bangalore Job Type: Full-time We are seeking a highly skilled and detail-oriented Senior Data Analyst with 5-8 years of experience to join our team in Bangalore. This full-time role is crucial for our data-driven decision-making processes, where you will be instrumental in developing data pipelines, building insightful dashboards, and delivering actionable insights. You will also contribute to the dev\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "The posting is for a Senior Data Analyst role, which exceeds the requested junior seniority preference.",
+      "raw_skills": [
+        "developing data pipelines",
+        "building insightful dashboards",
+        "delivering actionable insights"
+      ],
+      "canonical_skills": [
+        "developing data pipelines",
+        "building insightful dashboards",
+        "delivering actionable insights"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "developing data pipelines",
+        "building insightful dashboards",
+        "delivering actionable insights"
+      ],
+      "skill_categories": {
+        "developing data pipelines": "general",
+        "building insightful dashboards": "general",
+        "delivering actionable insights": "general"
+      },
+      "raw_salary": {
+        "min": 1100000.0,
+        "max": 1800000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: The posting is for a Senior Data Analyst role, which exceeds the requested junior seniority preference.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5991319463",
+      "title": "Data Analyst- Finance",
+      "company": "Paytm",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-05T22:11:21+00:00",
+      "url": "https://www.adzuna.in/details/5991319463?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About Paytm Paytm is India's leading mobile payments and financial services distribution company. As a pioneer of the mobile QR payments revolution in India, Paytm builds technologies that help small businesses with payments and commerce. Our mission is to serve half a billion Indians and bring them into the mainstream economy through technology. About the Role We are looking for a Data Analyst with prior experience in a Finance team to analyze financial data, track payments performance, and au\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "The posting is for a Data Analyst role in Bangalore, India, with unspecified seniority.",
+      "raw_skills": [
+        "analyze financial data",
+        "track payments performance"
+      ],
+      "canonical_skills": [
+        "Financial Data Analysis",
+        "Payment Performance Tracking"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Financial Data Analysis",
+        "Payment Performance Tracking"
+      ],
+      "skill_categories": {
+        "Financial Data Analysis": "general",
+        "Payment Performance Tracking": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5986177203",
+      "title": "(Senior) Data Analyst",
+      "company": "Euromonitor",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-02T18:18:10+00:00",
+      "url": "https://www.adzuna.in/details/5986177203?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About Euromonitor Euromonitor International leads the world in data analytics and research into markets, industries, economies and consumers. We provide truly global insight and data on thousands of products and services; we are the first destination for organisations seeking growth. With our guidance, our clients can make bold, strategic decisions with confidence. Overview of the role The Analytics team is currently looking for a data analyst and programmer to work on improving Analytics proce\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "The posting is for a Senior Data Analyst role.",
+      "raw_skills": [
+        "improving Analytics processes"
+      ],
+      "canonical_skills": [
+        "improving Analytics processes"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "improving Analytics processes"
+      ],
+      "skill_categories": {
+        "improving Analytics processes": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: The posting is for a Senior Data Analyst role.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5970531286",
+      "title": "Senior Data Analyst",
+      "company": "Noora Health",
+      "location": "Indiranagar, Bangalore",
+      "created": "2026-11-18T22:11:44+00:00",
+      "url": "https://www.adzuna.in/details/5970531286?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "WHO WE ARE Noora Health India Private Limited is a key partner in Noora Health\u2019s mission is to improve outcomes and strengthen health systems by equipping family caregivers with the skills they need to care for their loved ones. They develop content, technology platforms, new products, and strengthen other operational functions that support the scale and impact of Noora Health\u2019s programs. Founded in 2014, Noora Health turns hospital hallways and waiting rooms into classrooms by tapping into the\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "The posting is for a Senior Data Analyst role.",
+      "raw_skills": [
+        "improve outcomes and strengthen health systems"
+      ],
+      "canonical_skills": [
+        "improve outcomes and strengthen health systems"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "improve outcomes and strengthen health systems"
+      ],
+      "skill_categories": {
+        "improve outcomes and strengthen health systems": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: The posting is for a Senior Data Analyst role.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5994548741",
+      "title": "Senior Data Analyst",
+      "company": "7-Eleven Global Solution Center \u2013 India",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-08T18:22:15+00:00",
+      "url": "https://www.adzuna.in/details/5994548741?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Role Description Why Join 7-Eleven Global Solution Center? When you join us, you'll embrace ownership as teams within specific product areas take responsibility for end-to-end solution delivery, supporting local teams and integrating new digital assets. Challenge yourself by contributing to products deployed across our extensive network of convenience stores, processing over a billion transactions annually. Build solutions for scale, addressing the diverse needs of our 84,000 stores in 19 count\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "The posting is for a Senior Data Analyst role.",
+      "raw_skills": [
+        "end-to-end solution delivery"
+      ],
+      "canonical_skills": [
+        "end-to-end solution delivery"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "end-to-end solution delivery"
+      ],
+      "skill_categories": {
+        "end-to-end solution delivery": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: The posting is for a Senior Data Analyst role.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5973111570",
+      "title": "AI Data Analyst",
+      "company": "Rockwell Automation",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-20T22:34:58+00:00",
+      "url": "https://www.adzuna.in/details/5973111570?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Rockwell Automation is a global technology leader focused on helping the world\u2019s manufacturers be more productive, sustainable, and agile. With more than 28,000 employees who make the world better every day, we know we have something special. Behind our customers - amazing companies that help feed the world, provide life-saving medicine on a global scale, and focus on clean water and green mobility - our people are energized problem solvers that take pride in how the work we do changes the worl\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "The posting is for an AI Data Analyst located in Bangalore, India.",
+      "raw_skills": [
+        "energized problem solvers"
+      ],
+      "canonical_skills": [
+        "Problem Solving"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Problem Solving"
+      ],
+      "skill_categories": {
+        "Problem Solving": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5990723811",
+      "title": "Senior Data Analyst",
+      "company": "Epsilon",
+      "location": "Ramakrishna Hegde Nagar, Bangalore",
+      "created": "2026-12-05T12:41:12+00:00",
+      "url": "https://www.adzuna.in/details/5990723811?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Overview About Business Unit: The Automotive Practice at Epsilon is a rapidly growing team, driving growth for major players in the automotive industry - from Original Equipment Manufacturers (OEMs) to dealerships across North America. Part of a 1,600-member multinational team, the practice provides the automotive world's largest service reminder platform, alongside agency services and digital media solutions. A leader in the automotive space, the team supports over 50% of auto dealerships in N\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "The posting is for a Senior Data Analyst role.",
+      "raw_skills": [
+        "driving growth for major players in the automotive industry"
+      ],
+      "canonical_skills": [
+        "driving growth for major players in the automotive industry"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "driving growth for major players in the automotive industry"
+      ],
+      "skill_categories": {
+        "driving growth for major players in the automotive industry": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: The posting is for a Senior Data Analyst role.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5987462482",
+      "title": "Senior Data Analyst",
+      "company": "Target",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-03T12:43:48+00:00",
+      "url": "https://www.adzuna.in/details/5987462482?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About us Target is an iconic brand, a Fortune 50 company and one of America's leading retailers. Fueling the continued success of one of the world's most beloved and recognized brands is a distinctly capable, creative, and innovative Marketing organization. Target Marketing is known for inspiring and surprising guests, and for connecting them to the products and experiences they expect and deserve. We bring together deep guest understanding, brand stewardship, and data-led decision-making to de\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Seniority mismatch: Senior role specified while target seniority has no specific level, but explicitly senior roles are rejected or do not match junior criteria, although here the target role has no seniority specified, Senior is acceptable as there is no restriction against senior in the prompt rules (Wait, let me re-read: When Junior is specified, reject explicitly Senior. Here no seniority is specified, so Senior roles are acceptable).",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: Seniority mismatch: Senior role specified while target seniority has no specific level, but explicitly senior roles are rejected or do not match junior criteria, although here the target role has no seniority specified, Senior is acceptable as there is no restriction against senior in the prompt rules (Wait, let me re-read: When Junior is specified, reject explicitly Senior. Here no seniority is specified, so Senior roles are acceptable).",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5964494066",
+      "title": "Clinical Data Analyst",
+      "company": "HyrHub",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-13T18:33:17+00:00",
+      "url": "https://www.adzuna.in/details/5964494066?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Required Qualifications & Skills \u2022 Bachelor's or Master's degree in Life Sciences, Pharmacy, Biotechnology, Clinical Research, Statistics, Data Science, Computer Science, Engineering, Business or a related field. \u2022 5\u20138 years of experience in Clinical Data Analysis, Clinical/R&D Analytics, Data Analysis, Business Analysis, or related roles. \u2022 Proven experience working with Biopharma / Pharmaceutical / Life Sciences clients. \u2022 Strong understanding of Clinical/R&D processes, systems, and data. \u2022 E\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Data Analyst role located in Bangalore requiring 5-8 years of experience.",
+      "raw_skills": [
+        "Clinical Data Analysis",
+        "Clinical/R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "canonical_skills": [
+        "Clinical Data Analysis",
+        "Clinical R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Clinical Data Analysis",
+        "Clinical R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "skill_categories": {
+        "Clinical Data Analysis": "general",
+        "Clinical R&D Analytics": "general",
+        "Data Analysis": "general",
+        "Business Analysis": "general"
+      },
+      "raw_salary": {
+        "min": 700000.0,
+        "max": 1500000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "annual",
+      "annual_normalised_salary": 1100000.0,
+      "normalization_formula": "annual = midpoint(1,100,000.00) * 1 [annual]",
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample & compensation stats (annualized INR 1,100,000.00).",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5983333533",
+      "title": "DATA ANALYST L3",
+      "company": "Wipro",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-30T18:17:20+00:00",
+      "url": "https://www.adzuna.in/details/5983333533?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job description: Job Description Role Purpose The purpose of this role is to interpret data and turn into information (reports, dashboards, interactive visualizations etc) which can offer ways to improve a business, thus affecting business decisions. \u034f Do 1. Managing the technical scope of the project in line with the requirements at all stages a. Gather information from various sources (data warehouses, database, data integration and modelling) and interpret patterns and trends b. Develop reco\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Data Analyst role in Bangalore focusing on reports, dashboards, and interactive visualizations.",
+      "raw_skills": [
+        "interpret data",
+        "reports",
+        "dashboards",
+        "interactive visualizations",
+        "data warehouses",
+        "database",
+        "data integration and modelling"
+      ],
+      "canonical_skills": [
+        "Data Interpretation",
+        "Reporting",
+        "Dashboard Development",
+        "Data Visualization",
+        "Data Warehousing",
+        "Database Management",
+        "Data Modeling"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Data Interpretation",
+        "Reporting",
+        "Dashboard Development",
+        "Data Visualization",
+        "Data Warehousing",
+        "Database Management",
+        "Data Modeling"
+      ],
+      "skill_categories": {
+        "Data Interpretation": "general",
+        "Reporting": "general",
+        "Dashboard Development": "general",
+        "Data Visualization": "general",
+        "Data Warehousing": "general",
+        "Database Management": "general",
+        "Data Modeling": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "6000805333",
+      "title": "Clinical Data Analyst II",
+      "company": "Labcorp",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-12T12:46:18+00:00",
+      "url": "https://www.adzuna.in/details/6000805333?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Labcorp is seeking a Clinical Data Analyst II to join our team at Yeshwantpur in Bengaluru, Karnataka Work Schedule Rotational Shift PM: 02:00 PM - 11:00 PM Night: 06:00PM - 03:00 AM The Clinical Data Analyst II is responsible for managing the end-to-end resolution of data discrepancies between clients (Sponsors, CROs, and Investigators) and Labcorp databases. This role partners closely with clients to understand their data management needs, develop and implement study-specific data cleaning st\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "mid",
+      "relevance_reason": "Role title is Clinical Data Analyst II, indicating a specific seniority level II which is excluded.",
+      "raw_skills": [
+        "data cleaning",
+        "resolution of data discrepancies"
+      ],
+      "canonical_skills": [
+        "data cleaning",
+        "resolution of data discrepancies"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "data cleaning",
+        "resolution of data discrepancies"
+      ],
+      "skill_categories": {
+        "data cleaning": "general",
+        "resolution of data discrepancies": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: Role title is Clinical Data Analyst II, indicating a specific seniority level II which is excluded.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5975254354",
+      "title": "Blockchain Reference Data Analyst",
+      "company": "Lukka",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-22T22:25:15+00:00",
+      "url": "https://www.adzuna.in/details/5975254354?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Why This Role? At Lukka, accurate and comprehensive data is fundamental to making the digital asset ecosystem more transparent, reliable and accountable. As a Blockchain Reference Data Analyst, you will help build and maintain the structured reference data that enables Lukka's products to identify, classify, connect and interpret blockchain networks, digital assets, tokens, protocols and entities. You will combine blockchain research, data analysis, Data Science and automation to transform info\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Blockchain Reference Data Analyst role in Bangalore.",
+      "raw_skills": [
+        "Data Science",
+        "blockchain research",
+        "data analysis",
+        "automation"
+      ],
+      "canonical_skills": [
+        "Data Science",
+        "Blockchain Research",
+        "Data Analysis",
+        "Automation"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Data Science",
+        "Blockchain Research",
+        "Data Analysis",
+        "Automation"
+      ],
+      "skill_categories": {
+        "Data Science": "general",
+        "Blockchain Research": "general",
+        "Data Analysis": "general",
+        "Automation": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5963084588",
+      "title": "Senior Clinical Data Analyst",
+      "company": "HyrHub",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-12T18:32:49+00:00",
+      "url": "https://www.adzuna.in/details/5963084588?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Required Qualifications & Skills: Bachelor's or Master's degree in Life Sciences, Pharmacy, Biotechnology, Clinical Research, Statistics, Data Science, Computer Science, Engineering, Business or a related field. 5\u20138 years of experience in Clinical Data Analysis, Clinical/R&D Analytics, Data Analysis, Business Analysis, or related roles. Proven experience working with Biopharma / Pharmaceutical / Life Sciences clients . Strong understanding of Clinical/R&D processes, systems, and data . Experien\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Senior Clinical Data Analyst role, marking senior level as not relevant for junior target.",
+      "raw_skills": [
+        "Clinical Data Analysis",
+        "Clinical/R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "canonical_skills": [
+        "Clinical Data Analysis",
+        "Clinical R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Clinical Data Analysis",
+        "Clinical R&D Analytics",
+        "Data Analysis",
+        "Business Analysis"
+      ],
+      "skill_categories": {
+        "Clinical Data Analysis": "general",
+        "Clinical R&D Analytics": "general",
+        "Data Analysis": "general",
+        "Business Analysis": "general"
+      },
+      "raw_salary": {
+        "min": 700000.0,
+        "max": 1500000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: Senior Clinical Data Analyst role, marking senior level as not relevant for junior target.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5964782207",
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-13T22:28:07+00:00",
+      "url": "https://www.adzuna.in/details/5964782207?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Who we are About Stripe Stripe is a financial infrastructure platform for businesses. Millions of companies\u2014from the world\u2019s largest enterprises to the most ambitious startups\u2014use Stripe to accept payments, grow their revenue, and accelerate new business opportunities. Our mission is to increase the GDP of the internet, and we have a staggering amount of work ahead. That means you have an unprecedented opportunity to put the global economy within everyone\u2019s reach while doing the most important \u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Finance and Strategy Data Analyst role in Bangalore.",
+      "raw_skills": [
+        "accept payments",
+        "grow revenue"
+      ],
+      "canonical_skills": [
+        "Payment Processing",
+        "Revenue Growth"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Payment Processing",
+        "Revenue Growth"
+      ],
+      "skill_categories": {
+        "Payment Processing": "general",
+        "Revenue Growth": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5963463980",
+      "title": "Data Analyst -Technical Lead",
+      "company": "RGBSI",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-12T22:20:31+00:00",
+      "url": "https://www.adzuna.in/details/5963463980?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "RGBSI, a multinational corporation with its headquarters in Bangalore, India, has a global presence with branches in the USA, Canada, and Germany. We provide comprehensive services in various industries, including Engineering, Quality, Workforce Management, Compliance, and Software, collaborating with esteemed companies worldwide. We offer attractive and competitive compensation and benefits packages, including health insurance, paid time off, holidays, and more. If you take pride in your work \u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "lead",
+      "relevance_reason": "Data Analyst - Technical Lead role, specifying a lead seniority level.",
+      "raw_skills": [
+        "Engineering",
+        "Quality",
+        "Workforce Management",
+        "Compliance",
+        "Software"
+      ],
+      "canonical_skills": [
+        "Engineering",
+        "Quality",
+        "Workforce Management",
+        "Compliance",
+        "Software"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Engineering",
+        "Quality",
+        "Workforce Management",
+        "Compliance",
+        "Software"
+      ],
+      "skill_categories": {
+        "Engineering": "general",
+        "Quality": "general",
+        "Workforce Management": "general",
+        "Compliance": "general",
+        "Software": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: Data Analyst - Technical Lead role, specifying a lead seniority level.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5988869388",
+      "title": "BI/Data Analyst - Power Platform",
+      "company": "Eurofins GSC IT DC",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-04T07:24:41+00:00",
+      "url": "https://www.adzuna.in/details/5988869388?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description Data, Analytics, AI & Digital Solutions Specialist Experience: 7\u201310 Years Core Expertise: Data Analytics, Business Intelligence, AI, Application Development and Intelligent Automation Role Overview We are looking for a technology-driven professional with strong expertise in Data Analytics, Artificial Intelligence and Digital Solutions to support business functions and leadership in developing data-driven solutions, intelligent applications and actionable business insights. The i\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "BI/Data Analyst - Power Platform role requiring 7-10 years of experience, indicating a senior level.",
+      "raw_skills": [
+        "Power Platform",
+        "Data Analytics",
+        "Business Intelligence",
+        "AI",
+        "Application Development",
+        "Intelligent Automation"
+      ],
+      "canonical_skills": [
+        "Power Platform",
+        "Data Analysis",
+        "Business Intelligence",
+        "Artificial Intelligence",
+        "Application Development",
+        "Intelligent Automation"
+      ],
+      "technical_skills": [
+        "Power Platform",
+        "Artificial Intelligence"
+      ],
+      "general_competencies": [
+        "Data Analysis",
+        "Business Intelligence",
+        "Application Development",
+        "Intelligent Automation"
+      ],
+      "skill_categories": {
+        "Power Platform": "technical",
+        "Data Analysis": "general",
+        "Business Intelligence": "general",
+        "Artificial Intelligence": "technical",
+        "Application Development": "general",
+        "Intelligent Automation": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: BI/Data Analyst - Power Platform role requiring 7-10 years of experience, indicating a senior level.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5993508417",
+      "title": "Data Analyst-IDI-CSR COE",
+      "company": "Sattva Consulting",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-07T22:08:56+00:00",
+      "url": "https://www.adzuna.in/details/5993508417?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Position: Data Analyst - IDI Location: Bengaluru About Sattva We Partner to deliver social impact at scale Sattva Consulting is a global impact consulting firm from India. Since 2009 we have been engaging with communities, business and government to achieve societal impact at scale. We believe that Civil society, Business and Government all have a critical role to play in building an equitable and sustainable world, and we actively partner with all stakeholders to enable impact through our advi\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role located in Bangalore with no specific seniority exclusion.",
+      "raw_skills": [
+        "social impact consulting",
+        "engaging with communities, business and government"
+      ],
+      "canonical_skills": [
+        "Social Impact Consulting",
+        "Community Engagement"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Social Impact Consulting",
+        "Community Engagement"
+      ],
+      "skill_categories": {
+        "Social Impact Consulting": "general",
+        "Community Engagement": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5967974292",
+      "title": "Business Analyst Data Analyst JobID JC0015828",
+      "company": "WLEN WorldJobs LLP",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-16T22:16:20+00:00",
+      "url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job location : Bangalore Job Type: Full-Time Job Description: We are looking for a Technical Business Analyst with experience in Azure cloud technologies. In this role, you will play a pivotal role in shaping our digital transformation initiatives, ensuring that our operations leverage the full potential of Azure cloud services. You will collaborate with various stakeholders to analyze, define, and execute strategic projects aimed at enhancing our services and achieving operational excellence. \u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Business/Data Analyst role located in Bangalore matching target criteria.",
+      "raw_skills": [
+        "Azure",
+        "digital transformation initiatives",
+        "operations leverage",
+        "collaborate with various stakeholders"
+      ],
+      "canonical_skills": [
+        "Microsoft Azure",
+        "Digital Transformation",
+        "Operations Management",
+        "Stakeholder Collaboration"
+      ],
+      "technical_skills": [
+        "Microsoft Azure"
+      ],
+      "general_competencies": [
+        "Digital Transformation",
+        "Operations Management",
+        "Stakeholder Collaboration"
+      ],
+      "skill_categories": {
+        "Microsoft Azure": "technical",
+        "Digital Transformation": "general",
+        "Operations Management": "general",
+        "Stakeholder Collaboration": "general"
+      },
+      "raw_salary": {
+        "min": 600000.0,
+        "max": 600000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "annual",
+      "annual_normalised_salary": 600000.0,
+      "normalization_formula": "annual = midpoint(600,000.00) * 1 [annual]",
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample & compensation stats (annualized INR 600,000.00).",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5996926719",
+      "title": "Lead, Digital Governance and IT Data Analyst",
+      "company": "Schneider Electric",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-10T09:55:36+00:00",
+      "url": "https://www.adzuna.in/details/5996926719?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Senior Analyst, IT Portfolio Management & Governance Function: IT Portfolio Management Office (PMO) Level: Senior Analyst Focus: Portfolio Governance, Process Compliance, Reporting & Analytics About the Role We are seeking an experienced and proactive Senior Analyst, IT Portfolio Management & Governance to support the effective oversight, governance and performance management of our enterprise IT portfolio. The role will ensure portfolio processes are consistently followed, maintain accurate po\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Senior Analyst role indicating senior level governance and IT portfolio management.",
+      "raw_skills": [
+        "Portfolio Governance",
+        "Process Compliance",
+        "Reporting & Analytics"
+      ],
+      "canonical_skills": [
+        "Portfolio Governance",
+        "Process Compliance",
+        "Reporting & Analytics"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Portfolio Governance",
+        "Process Compliance",
+        "Reporting & Analytics"
+      ],
+      "skill_categories": {
+        "Portfolio Governance": "general",
+        "Process Compliance": "general",
+        "Reporting & Analytics": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: Senior Analyst role indicating senior level governance and IT portfolio management.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5993596793",
+      "title": "Data Operation Analyst",
+      "company": "Acme Services Private Limited",
+      "location": "Richmond Town, Bangalore",
+      "created": "2026-12-08T00:28:53+00:00",
+      "url": "https://www.adzuna.in/details/5993596793?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Description: Develop, maintain, and monitor data pipelines using Python and SQL. Perform ETL/ELT operations, including data extraction, transformation, and loading. Integrate data from multiple sources into databases and cloud platforms. Perform data cleansing, validation, and quality checks. Write and optimize SQL queries for efficient data processing. Monitor data workflows, identify failures, and troubleshoot pipeline issues. Automate repetitive data processing tasks using Python scripts\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Operation Analyst role in Bangalore focusing on data pipelines and processing.",
+      "raw_skills": [
+        "Python",
+        "SQL",
+        "ETL/ELT operations",
+        "data cleansing, validation, and quality checks",
+        "monitor data workflows"
+      ],
+      "canonical_skills": [
+        "Python",
+        "SQL",
+        "ETL Operations",
+        "Data Quality Assurance",
+        "Workflow Monitoring"
+      ],
+      "technical_skills": [
+        "Python",
+        "SQL"
+      ],
+      "general_competencies": [
+        "ETL Operations",
+        "Data Quality Assurance",
+        "Workflow Monitoring"
+      ],
+      "skill_categories": {
+        "Python": "technical",
+        "SQL": "technical",
+        "ETL Operations": "general",
+        "Data Quality Assurance": "general",
+        "Workflow Monitoring": "general"
+      },
+      "raw_salary": {
+        "min": 1900000.0,
+        "max": 2000000.0,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "annual",
+      "annual_normalised_salary": 1950000.0,
+      "normalization_formula": "annual = midpoint(1,950,000.00) * 1 [annual]",
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample & compensation stats (annualized INR 1,950,000.00).",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5972595057",
+      "title": "Data Analyst and Auditor Support - Environment Health and Safety",
+      "company": "3M",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-20T12:35:39+00:00",
+      "url": "https://www.adzuna.in/details/5972595057?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "On-site IN, BANGALORE Full time R01173875 3M has a long-standing reputation as a company committed to innovation. We provide the freedom to explore and encourage curiosity and creativity. We gain new insight from diverse thinking, and take risks on new ideas. Here, you can apply your talent in bold ways that matter. Job Description: Data Analyst and Auditor Support - Environment Health and Safety Collaborate with Innovative 3Mers Around the World Choosing where to start and grow your career has\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Analyst role in Bangalore with environment health and safety focus.",
+      "raw_skills": [
+        "Collaborate with Innovative 3Mers Around the World",
+        "Auditor Support"
+      ],
+      "canonical_skills": [
+        "Global Collaboration",
+        "Auditor Support"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Global Collaboration",
+        "Auditor Support"
+      ],
+      "skill_categories": {
+        "Global Collaboration": "general",
+        "Auditor Support": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5970562569",
+      "title": "Data Science Analyst",
+      "company": "eBay",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-18T22:33:07+00:00",
+      "url": "https://www.adzuna.in/details/5970562569?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "At eBay, we're more than a global ecommerce leader \u2014 we\u2019re changing the way the world shops and sells. Our platform empowers millions of buyers and sellers in more than 190 markets around the world. We\u2019re committed to pushing boundaries and leaving our mark as we reinvent the future of ecommerce for enthusiasts. Our customers are our compass, authenticity thrives, bold ideas are welcome, and everyone can bring their unique selves to work \u2014 every day. We're in this together, sustaining the futur\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Science Analyst role located in Bangalore matching target role.",
+      "raw_skills": [
+        "ecommerce leader",
+        "reinvent the future of ecommerce"
+      ],
+      "canonical_skills": [
+        "E-Commerce"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "E-Commerce"
+      ],
+      "skill_categories": {
+        "E-Commerce": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5987835937",
+      "title": "Data Management Analyst",
+      "company": "Weekday AI",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-03T18:19:12+00:00",
+      "url": "https://www.adzuna.in/details/5987835937?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "This role is for one of Weekday\u2019s clients Min Experience: 5 years Location: Bengaluru, Karnataka, India JobType: full-time This role is part of the Enterprise Data organization and is primarily focused on the overarching governance and architecture of all data across the enterprise. This position leads Bank initiatives that improve enterprise data quality, governance, reporting, and analytics at an advanced level of ability and technical expertise. Drives positive change across the Bank through\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "extraction",
+      "seniority_guess": "senior",
+      "relevance_reason": "Requires minimum 5 years experience and advanced leadership capabilities for enterprise data governance and architecture.",
+      "raw_skills": [
+        "enterprise data governance and architecture",
+        "improves enterprise data quality, governance, reporting, and analytics"
+      ],
+      "canonical_skills": [
+        "enterprise data governance and architecture",
+        "improves enterprise data quality, governance, reporting, and analytics"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "enterprise data governance and architecture",
+        "improves enterprise data quality, governance, reporting, and analytics"
+      ],
+      "skill_categories": {
+        "enterprise data governance and architecture": "general",
+        "improves enterprise data quality, governance, reporting, and analytics": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded at extraction: Requires minimum 5 years experience and advanced leadership capabilities for enterprise data governance and architecture.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5986479610",
+      "title": "Data Visualization - Analyst",
+      "company": "JPMorganChase",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-02T22:25:57+00:00",
+      "url": "https://www.adzuna.in/details/5986479610?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Description You are a strategic thinker passionate about driving solutions in Data Visualization. You have found the right team. As a Data Visualization Specialist within the Business Management Analytics and Reporting team in Commercial Banking, you will own the full lifecycle of visualization and conversational analytics products from problem framing and data modeling to experience design, deployment, and adoption. You will partner closely with Sales, Finance, Product, Data Engineering, and p\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Data Visualization Analyst role in Bangalore focusing on visualization and analytics.",
+      "raw_skills": [
+        "problem framing",
+        "data modeling",
+        "experience design",
+        "deployment and adoption"
+      ],
+      "canonical_skills": [
+        "Problem Framing",
+        "Data Modeling",
+        "User Experience Design",
+        "Software Deployment"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Problem Framing",
+        "Data Modeling",
+        "User Experience Design",
+        "Software Deployment"
+      ],
+      "skill_categories": {
+        "Problem Framing": "general",
+        "Data Modeling": "general",
+        "User Experience Design": "general",
+        "Software Deployment": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5989786317",
+      "title": "Data Management Analyst",
+      "company": "Weekday",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-04T22:10:07+00:00",
+      "url": "https://www.adzuna.in/details/5989786317?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "This role is for one of our clients Seniority level: Mid-Senior Level Min Experience: 5 years Location: Bengaluru, Karnataka, India JobType: full-time \u20b912,00,000 - \u20b918,00,000 a year This role is part of the Enterprise Data organization and is primarily focused on the overarching governance and architecture of all data across the enterprise. This position leads Bank initiatives that improve enterprise data quality, governance, reporting, and analytics at an advanced level of ability and technica\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "mid",
+      "relevance_reason": "Matches target role Data Analyst and target location Bangalore, India with a mid seniority level.",
+      "raw_skills": [
+        "data quality",
+        "governance",
+        "reporting",
+        "analytics"
+      ],
+      "canonical_skills": [
+        "Data Quality Assurance",
+        "Data Governance",
+        "Reporting",
+        "Data Analysis"
+      ],
+      "technical_skills": [],
+      "general_competencies": [
+        "Data Quality Assurance",
+        "Data Governance",
+        "Reporting",
+        "Data Analysis"
+      ],
+      "skill_categories": {
+        "Data Quality Assurance": "general",
+        "Data Governance": "general",
+        "Reporting": "general",
+        "Data Analysis": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5993356835",
+      "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+      "company": "Euromonitor",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-07T18:20:57+00:00",
+      "url": "https://www.adzuna.in/details/5993356835?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "About Euromonitor Euromonitor International leads the world in data analytics and research into markets, industries, economies and consumers. We provide truly global insight and data on thousands of products and services; we are the first destination for organisations seeking growth. With our guidance, our clients can make bold, strategic decisions with confidence. Overview of the role We are hiring a Senior Data Analyst (6 months contract) to support the build and evolution of Euromonitor\u2019s In\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Senior Data Analyst role with explicit senior level matching, outside the allowed junior/unspecified preference for senior roles.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: Senior Data Analyst role with explicit senior level matching, outside the allowed junior/unspecified preference for senior roles.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5996255177",
+      "title": "Salesforce Data & Reporting Analyst",
+      "company": "Cushman & Wakefield",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-09T22:16:01+00:00",
+      "url": "https://www.adzuna.in/details/5996255177?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Title Salesforce Data & Reporting Analyst Job Description Summary The Salesforce Data & Reporting Lead will operate within the Global Enterprise Delivery & CRM team. This role is responsible for the end-to-end delivery of Salesforce data, reporting, and analytics across the EMEA region, ensuring business and project requirements are met in line with global standards. The role will work closely with the Product Owners, Data & Analytics teams and regional business stakeholders to ensure the o\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Matches target role Data Analyst and target location Bangalore, India.",
+      "raw_skills": [
+        "Salesforce",
+        "reporting",
+        "analytics",
+        "end-to-end delivery"
+      ],
+      "canonical_skills": [
+        "Salesforce",
+        "Reporting",
+        "Data Analysis",
+        "End-to-End Delivery"
+      ],
+      "technical_skills": [
+        "Salesforce"
+      ],
+      "general_competencies": [
+        "Reporting",
+        "Data Analysis",
+        "End-to-End Delivery"
+      ],
+      "skill_categories": {
+        "Salesforce": "technical",
+        "Reporting": "general",
+        "Data Analysis": "general",
+        "End-to-End Delivery": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5988271203",
+      "title": "Senior Data Governance Analyst",
+      "company": "Finastra Technology",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-03T22:12:52+00:00",
+      "url": "https://www.adzuna.in/details/5988271203?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Who are we? At Finastra, we\u2019re a global leader in financial services software, dedicated to expanding access to financial services and shaping what\u2019s next for the industry. Our technology powers mission\u2011critical solutions across Lending, Payments and Universal Banking, supporting over 7,000 customers, including 80% of the world\u2019s top 50 banks, in more than 110 countries. Who we are? At Finastra, we\u2019re a global leader in financial services software, dedicated to expanding access to financial ser\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Senior Data Governance Analyst role, explicitly senior level.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: Senior Data Governance Analyst role, explicitly senior level.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5984919007",
+      "title": "Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President",
+      "company": "State Street",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-01T22:41:19+00:00",
+      "url": "https://www.adzuna.in/details/5984919007?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Who we are looking for The Product Development Data Analyst and Client Reporting Specialist will lead the creation of reports for State Street\u2019s Investment Services clients. This includes working closely with data experts in cash, custody data and other product teams to translate complex data into clear, actionable visualizations and reports. The ideal candidate is technically skilled in BI/reporting tools and data warehousing, with a strong capacity to manage stakeholder expectations and deliv\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Assistant Vice President level role, which is too senior for an unspecified seniority target.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: Assistant Vice President level role, which is too senior for an unspecified seniority target.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5985833675",
+      "title": "Data Science Analyst - Cigna Healthcare",
+      "company": "The Cigna Group",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-12-02T12:45:09+00:00",
+      "url": "https://www.adzuna.in/details/5985833675?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Data Science Analyst Job Objective We are seeking a data-driven and analytically minded professional to join the Data Science and AI Engineering team within International Health, Cigna Healthcare. Our team designs and delivers high-impact descriptive, predictive, and emerging AI-enabled analytics to address complex challenges across global and local healthcare markets. This role is primarily aligned to the Provider domain, supporting insights related to healthcare providers such as hospitals, p\u2026",
+      "status": "relevant_analysed",
+      "deciding_stage": "extraction",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Matches target role Data Analyst and target location Bangalore, India.",
+      "raw_skills": [
+        "AI",
+        "descriptive, predictive, and emerging AI-enabled analytics"
+      ],
+      "canonical_skills": [
+        "Artificial Intelligence",
+        "Advanced Analytics"
+      ],
+      "technical_skills": [
+        "Artificial Intelligence"
+      ],
+      "general_competencies": [
+        "Advanced Analytics"
+      ],
+      "skill_categories": {
+        "Artificial Intelligence": "technical",
+        "Advanced Analytics": "general"
+      },
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_disclosed",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Included in relevant_analysed sample; compensation undisclosed.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5965395340",
+      "title": "Sr. Data Research Analyst II",
+      "company": "RELX INC",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-14T12:32:14+00:00",
+      "url": "https://www.adzuna.in/details/5965395340?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "India-Bengaluru (Helios Business Park) Gurgaon Chennai Full time R120501 Senior Data Research Analyst II As a Data Discovery and Enrichment Expert II, you will operate at the intersection of data, AI, and domain knowledge. You will take ownership of complex data initiatives end-to-end, contribute to shaping how the team leverages AI and data science methods, and work closely with product and customer stakeholders to drive meaningful outcomes. This role is for someone with an execution mindset w\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "Sr. Data Research Analyst II role, explicitly senior and level II.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: Sr. Data Research Analyst II role, explicitly senior and level II.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    },
+    {
+      "id": "5978647204",
+      "title": "Analyst - Data Engineer",
+      "company": "AstraZeneca",
+      "location": "Bangalore, Karnataka",
+      "created": "2026-11-25T22:34:38+00:00",
+      "url": "https://www.adzuna.in/details/5978647204?utm_medium=api&utm_source=bdd0647c",
+      "query_variant": "Data Analyst",
+      "description_length": 500,
+      "is_truncated": true,
+      "raw_snippet": "Job Title: Analyst - Data Engineer Grade : C3 Shift: 2 pm to 11 pm IST Role: Individual contributor role. Location: Manyata Tech Park, Bangalore. Introduction to role: Are you ready to dive into the world of commercial analytics and make a real impact? Data Engineer or MLOps & AI Engineer is an incredible opportunity within the Data Science & Advanced Analytics team to support the transformation of AI/ML for Alexion\u2019s Rare Disease Unit by crafting, developing, and fielding data science solution\u2026",
+      "status": "judged_irrelevant",
+      "deciding_stage": "fetch_prefilter",
+      "seniority_guess": "unspecified",
+      "relevance_reason": "The posting is for a Data Engineer role, not a Data Analyst, so it does not match the target role family.",
+      "raw_skills": [],
+      "canonical_skills": [],
+      "technical_skills": [],
+      "general_competencies": [],
+      "skill_categories": {},
+      "raw_salary": {
+        "min": null,
+        "max": null,
+        "currency": null,
+        "is_predicted": false
+      },
+      "salary_period_decided": "not_evaluated",
+      "annual_normalised_salary": null,
+      "normalization_formula": null,
+      "inclusion_or_exclusion_reason": "Excluded in fetch_prefilter: The posting is for a Data Engineer role, not a Data Analyst, so it does not match the target role family.",
+      "run_timestamp": "2026-12-12T08:24:34.287786+00:00"
+    }
+  ]
+}

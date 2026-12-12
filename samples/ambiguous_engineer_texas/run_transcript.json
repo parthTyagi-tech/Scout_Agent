@@ -1,0 +1,41 @@
+{
+  "scenario": "Sample 2 - Ambiguous Hiring Request (HITL Interrupt & Command Resume)",
+  "raw_request": "Engineer, Texas",
+  "paused_for_clarification": true,
+  "interrupt_questions": [
+    "What specific engineering discipline are you looking for, such as Software, Mechanical, or Civil?",
+    "Which specific city or metropolitan area in Texas would you like to target?"
+  ],
+  "resumed_answer": "Software Engineer (backend/full-stack), Austin, Texas, mid-level",
+  "questions_asked_and_answers": [
+    {
+      "question": "What specific engineering discipline are you looking for, such as Software, Mechanical, or Civil? / Which specific city or metropolitan area in Texas would you like to target?",
+      "answer": "Software Engineer (backend/full-stack), Austin, Texas, mid-level"
+    }
+  ],
+  "tool_calls_made": 2,
+  "retry_count": 2,
+  "broadened": [
+    "Retry 1: Extended the date range from 30 to 90 days and added broader adjacent title variants like Software Developer and Application Engineer while keeping the same location.",
+    "Retry 2: Widened location from Austin to state-wide Texas, extended date range to 180 days, and cleared excluded keywords."
+  ],
+  "model_usage": {
+    "openai/gpt-oss-20b": {
+      "role": "cheap",
+      "calls": 1,
+      "total_tokens": 650
+    },
+    "gemini-flash-lite-latest": {
+      "role": "fallback",
+      "calls": 40,
+      "total_tokens": 71439
+    },
+    "gemini-2.5-flash": {
+      "role": "main",
+      "calls": 1,
+      "total_tokens": 6035
+    }
+  },
+  "verify_brief_passed": true,
+  "verify_brief_mismatches": []
+}

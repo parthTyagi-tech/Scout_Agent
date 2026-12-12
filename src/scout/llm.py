@@ -356,11 +356,9 @@ def _build_chat_model(
         "temperature": temperature,
         "callbacks": active_callbacks,
     }
-    if spec.langchain_provider in ("openai", "anthropic"):
+    if spec.langchain_provider in ("openai", "anthropic", "google_genai"):
         init_kwargs["timeout"] = config.LLM_TIMEOUT_SECONDS
         init_kwargs["max_retries"] = config.LLM_SDK_MAX_RETRIES
-    elif spec.langchain_provider == "google_genai":
-        init_kwargs["request_timeout"] = config.LLM_TIMEOUT_SECONDS
     if spec.base_url:
         init_kwargs["base_url"] = spec.base_url
         api_key = (os.getenv(spec.api_key_env) or "").strip()

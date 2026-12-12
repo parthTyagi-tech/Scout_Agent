@@ -129,10 +129,12 @@ POSTING_SNIPPET_MAX_CHARS: int = 400      # Description snippet length passed to
 LLM_TIMEOUT_SECONDS: int = 30             # Bounded per-call timeout so stalled providers fail fast to fallback
 LLM_SDK_MAX_RETRIES: int = 0              # Disable hidden SDK retry sleeps; our wrapper handles retries/fallback
 LLM_MAX_STRUCTURED_RETRIES: int = 2       # Retries before falling back to FALLBACK_LLM_MODEL
+FALLBACK_TRANSIENT_RETRIES: int = 2       # Brief retries on fallback HTTP 429/5xx/503 transient spikes
+FALLBACK_TRANSIENT_BACKOFF_SECONDS: float = 2.0  # Backoff base (seconds) for transient fallback retries
 MAX_OUTPUT_AUDIT_RETRIES: int = 1         # Output guard regenerates brief at most once
 MAX_CHEAP_LLM_CALLS_PER_RUN: int = 60     # Guardrail for intake, clarity, extraction, canonicalisation, guards
 MAX_MAIN_LLM_CALLS_PER_RUN: int = 5       # Guardrail for final brief generation + at most 1 audit regeneration
-MAX_FALLBACK_LLM_CALLS_PER_RUN: int = 15  # Guardrail for fallback rescues across malformed/rate-limit retries
+MAX_FALLBACK_LLM_CALLS_PER_RUN: int = 40  # Accommodates multi-retry runs when free-tier cheap endpoints hit 429 TPM caps
 MAX_LLM_CALLS_PER_RUN: int = (            # Global sum of per-tier LLM caps per run
     MAX_CHEAP_LLM_CALLS_PER_RUN + MAX_MAIN_LLM_CALLS_PER_RUN + MAX_FALLBACK_LLM_CALLS_PER_RUN
 )

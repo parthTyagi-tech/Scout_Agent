@@ -38,6 +38,7 @@ from scout.schemas import (
     HiringOutlook,
     Insight,
     MarketBrief,
+    MarketBriefDraft,
     ModelUsageRecord,
     OutputAudit,
     Posting,
@@ -546,7 +547,7 @@ def write_brief_node(
         "- `insights`: Provide 4 to 6 concrete insights. Each Insight MUST set `metric_key` to a real "
         "field of `analysis_summary`: e.g. 'market_total_openings' (API-reported count for `market_headline_query`), "
         "'relevant_postings', 'salary_stats.median', 'salary_stats.disclosure_share_pct', "
-        "'top_skills.<SkillName>' (or 'top_skills'), 'employer_concentration', or 'posting_age_median_days'. "
+        "'top_skills.<SkillName>' (or 'top_skills'), 'top_5_employers_share_pct', or 'posting_age_median_days'. "
         "Cite the exact computed figure in `evidence`. For a specific skill insight, use `'top_skills.<ExactSkill>'` "
         "so `evidence_n` matches that skill's exact posting count. "
         "For employers, report concentration (top-5 share / fragmented vs concentrated) rather than claiming a weak leader. "
@@ -564,8 +565,9 @@ def write_brief_node(
     )
 
     try:
-        draft = invoke_structured_with_fallback(
-            MarketBrief,
+        draft_schema = MarketBrief if llm_override is not None else MarketBriefDraft
+        raw_draft = invoke_structured_with_fallback(
+            draft_schema,
             [
                 SystemMessage(content=system_prompt),
                 HumanMessage(content=wrap_untrusted_text("brief_inputs", json.dumps(input_payload))),
@@ -574,6 +576,17 @@ def write_brief_node(
             llm_override=llm_override,
             fallback_llm_override=fallback_llm_override,
             warnings_out=synced_warnings,
+        )
+        draft = (
+            raw_draft
+            if isinstance(raw_draft, MarketBrief)
+            else MarketBrief(
+                summary=raw_draft.summary,
+                insights=raw_draft.insights,
+                recommendations=raw_draft.recommendations,
+                hiring_outlook=raw_draft.hiring_outlook,
+                run_notes=raw_draft.run_notes,
+            )
         )
     except LLMAuthError:
         raise
@@ -780,8 +793,10 @@ def output_guard_node(
             f"does not match Q1-Q3 ({stats.p25}..{stats.p75})."
         )
 
+    # Exclude metrics_summary/data_quality from brief copy because analysis_summary is sent explicitly below,
+    # keeping OutputAudit payloads compact and avoiding 413 payload limits on smaller endpoints.
     audit_payload = {
-        "brief": brief.model_dump(mode="json"),
+        "brief": brief.model_dump(mode="json", exclude={"metrics_summary", "data_quality"}),
         "analysis_summary": summary.model_dump(mode="json"),
         "outlook_signals": outlook_signals.model_dump(mode="json"),
         "run_notes": brief.run_notes.model_dump(mode="json"),
