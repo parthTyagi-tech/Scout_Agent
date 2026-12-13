@@ -95,6 +95,48 @@ def fetch_node(
     retry_step = int(state.get("retry_count", 0))
     initial_plan = state.get("initial_search_plan") or search_plan
 
+    # Guard Adzuna quota: never call Adzuna when role or location is missing or country is unsupported.
+    loc_res = state.get("location_resolution")
+    effective_role = str(
+        state.get("role")
+        or (search_plan.title_variants[0] if search_plan.title_variants else "")
+    ).strip()
+    effective_loc = str(state.get("location") or search_plan.location or "").strip()
+    missing_role_or_place = (not effective_role) or (not effective_loc) or (effective_loc.casefold() == "unspecified")
+    unsupported_market = loc_res is not None and not loc_res.supported
+
+    if missing_role_or_place or unsupported_market:
+        warnings = list(state.get("warnings", []))
+        if missing_role_or_place:
+            msg = (
+                "Skipped Adzuna fetch: both target role and target location must be known "
+                "before calling the Adzuna API."
+            )
+        else:
+            msg = (
+                f"Skipped Adzuna fetch: unsupported market '{loc_res.normalised_location}' "
+                f"(country='{loc_res.country_code}'): {loc_res.reason}"
+            )
+        if msg not in fetch_errors:
+            fetch_errors.append(msg)
+        if msg not in warnings:
+            warnings.append(msg)
+        if msg not in assumptions:
+            assumptions.append(msg)
+        return {
+            "run_timestamp": run_timestamp,
+            "all_fetched_postings": all_fetched_postings,
+            "postings": all_fetched_postings,
+            "raw_posting_count": raw_posting_count,
+            "market_counts_by_query": market_counts_by_query,
+            "market_query_details": market_query_details,
+            "raw_adzuna_responses": raw_adzuna_responses,
+            "tool_calls_made": total_tool_calls,
+            "fetch_errors": fetch_errors,
+            "assumptions": assumptions,
+            "warnings": warnings,
+        }
+
     deduped_initial, _ = dedupe(all_fetched_postings)
     plan_payload = wrap_untrusted_text(
         "search_plan",

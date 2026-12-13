@@ -39,8 +39,9 @@ def plan_node(
         "Adzuna supports major job markets including at, au, be, br, ca, ch, de, es, fr, gb, in, it, "
         "mx, nl, nz, pl, sg, us, za.\n"
         "Set supported=true if the location falls in an Adzuna-supported country (e.g. Bangalore -> 'in', "
-        "Austin/Texas -> 'us', London -> 'gb'). Set supported=false if the country is not covered by Adzuna "
-        "(still provide the best 2-letter ISO country_code and explain clearly in reason)."
+        "Austin/Texas -> 'us', London -> 'gb'). Set supported=false if Requested location is empty/unspecified "
+        "or the country is not covered by Adzuna (still provide a 2-letter ISO placeholder like 'xx' when "
+        "unspecified and explain clearly in reason)."
     )
     loc_res = invoke_structured_with_fallback(
         LocationResolution,
@@ -48,6 +49,22 @@ def plan_node(
         use_main_model=False,
         llm_override=llm_override,
     )
+
+    if not str(location).strip():
+        loc_res = loc_res.model_copy(
+            update={
+                "supported": False,
+                "normalised_location": "Unspecified",
+                "reason": "No target hiring location was provided or resolved before Adzuna search.",
+            }
+        )
+    if not str(role).strip():
+        loc_res = loc_res.model_copy(
+            update={
+                "supported": False,
+                "reason": "No target hiring role was provided before Adzuna search.",
+            }
+        )
 
     cur_context = wrap_untrusted_text(
         "currency_context",

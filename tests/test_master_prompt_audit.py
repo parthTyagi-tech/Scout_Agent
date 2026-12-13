@@ -16,17 +16,25 @@ from scout import config
 from scout.analysis.evidence import build_evidence_payload
 from scout.analysis.metrics import compute_analysis_summary, evaluate_metric_evidence
 from scout.analysis.render import render_brief_markdown
+from scout.graph import build_graph, create_checkpointer
 from scout.nodes.fetch import broaden_node, fetch_node
+from scout.nodes.plan import plan_node
 from scout.nodes.write_brief import (
     _build_run_notes,
     render_and_save_node,
     write_brief_node,
 )
 from scout.schemas import (
+    ClarificationAssumptions,
+    ClarityDecision,
+    CurrencyDecision,
+    GuardVerdict,
     HiringOutlook,
     Insight,
+    LocationResolution,
     MarketBrief,
     OutputAudit,
+    ParsedRequest,
     PipelineCounts,
     Posting,
     PostingExtraction,
@@ -536,3 +544,135 @@ def test_evidence_n_vs_sample_n_and_single_source_sections_a_to_g(tmp_path: Path
     ok_bad, errs_bad = verify_brief_data(brief_dict, ev_payload)
     assert ok_bad is False
     assert any("salary_stats.iqr" in e for e in errs_bad)
+
+
+def test_missing_location_or_unsupported_market_spends_zero_adzuna_calls(tmp_path: Path, monkeypatch) -> None:
+    """Role-only requests without resolved location or unsupported countries spend 0 Adzuna calls."""
+    monkeypatch.setattr(config, "OUTPUTS_DIR", str(tmp_path))
+
+    # Part A: role-only after clarification rounds with no default_location -> plan_node marks Unspecified & supported=False.
+    class _RoleOnlyLLM:
+        def bind_tools(self, _tools):
+            raise AssertionError("fetch_node must not bind/invoke tool-calling LLM when location is missing/unsupported.")
+
+        def with_structured_output(self, schema):
+            class _Bound:
+                def invoke(self, _msgs):
+                    if schema is GuardVerdict:
+                        return GuardVerdict(
+                            is_valid_hiring_request=True,
+                            is_safe=True,
+                            is_prompt_injection=False,
+                            language="en",
+                            cleaned_request="Data Analyst",
+                        )
+                    if schema is ParsedRequest:
+                        return ParsedRequest(role="Data Analyst", location=None)
+                    if schema is ClarityDecision:
+                        return ClarityDecision(
+                            is_clear=False,
+                            reason="Location missing.",
+                            questions=["Which city or country?"],
+                        )
+                    if schema is ClarificationAssumptions:
+                        return ClarificationAssumptions(
+                            default_role="Data Analyst",
+                            default_location=None,
+                            assumptions=["User provided only a role with no target location."],
+                        )
+                    if schema is LocationResolution:
+                        return LocationResolution(
+                            country_code="us",
+                            supported=True,  # Verify plan_node overrides to supported=False when location is empty!
+                            normalised_location="United States",
+                            confidence="Low",
+                            reason="LLM attempted default guess.",
+                        )
+                    if schema is CurrencyDecision:
+                        return CurrencyDecision(currency_code="USD", source="country_default", reason="Fallback ISO.")
+                    if schema is SearchPlan:
+                        return SearchPlan(
+                            title_variants=["Data Analyst"],
+                            location="Unspecified",
+                            country_code="us",
+                            date_range_days=30,
+                            target_postings=40,
+                        )
+                    if schema is OutputAudit:
+                        return OutputAudit(passes=True)
+                    raise AssertionError(f"Unexpected schema: {schema}")
+
+            return _Bound()
+
+    from langgraph.types import Command
+
+    with patch("scout.tools.requests.get") as mock_get:
+        graph = build_graph(checkpointer=create_checkpointer(), llm_override=_RoleOnlyLLM(), require_plan_approval=False)
+        cfg = {"configurable": {"thread_id": "missing-loc-zero-api"}}
+        p1 = graph.invoke({"raw_request": "Data Analyst", "thread_id": "missing-loc-zero-api"}, config=cfg)
+        assert "__interrupt__" in p1
+        _ = graph.invoke(Command(resume="idk"), config=cfg)
+        done = graph.invoke(Command(resume="anywhere"), config=cfg)
+
+    assert mock_get.call_count == 0
+    assert done["tool_calls_made"] == 0
+    assert done["retry_count"] == 0
+    assert done["location_resolution"].supported is False
+    assert done["location_resolution"].normalised_location == "Unspecified"
+    assert done["analysis_summary"].relevant_postings == 0
+    assert "insufficient data" in done["brief"].summary.lower()
+    assert any("skipped adzuna fetch" in w.lower() for w in done["brief"].run_notes.warnings)
+
+    # Part B: explicit unsupported country also spends 0 Adzuna calls and skips broaden_node.
+    plan_out = plan_node(
+        {"raw_request": "Data Engineer, Atlantis", "role": "Data Engineer", "location": "Atlantis"},
+        llm_override=type(
+            "_UnsupLLM",
+            (),
+            {
+                "with_structured_output": staticmethod(
+                    lambda schema: type(
+                        "_B",
+                        (),
+                        {
+                            "invoke": staticmethod(
+                                lambda _m: (
+                                    LocationResolution(
+                                        country_code="at",
+                                        supported=False,
+                                        normalised_location="Atlantis",
+                                        confidence="Low",
+                                        reason="Not covered by Adzuna.",
+                                    )
+                                    if schema is LocationResolution
+                                    else (
+                                        CurrencyDecision(currency_code="EUR", source="country_default", reason="Default.")
+                                        if schema is CurrencyDecision
+                                        else SearchPlan(
+                                            title_variants=["Data Engineer"],
+                                            location="Atlantis",
+                                            country_code="at",
+                                            date_range_days=30,
+                                            target_postings=40,
+                                        )
+                                    )
+                                )
+                            )
+                        },
+                    )()
+                )
+            },
+        )(),
+    )
+    with patch("scout.tools.requests.get") as mock_get_2:
+        f_out = fetch_node(
+            {
+                "role": "Data Engineer",
+                "location": "Atlantis",
+                "location_resolution": plan_out["location_resolution"],
+                "search_plan": plan_out["search_plan"],
+            }
+        )
+    assert mock_get_2.call_count == 0
+    assert f_out["tool_calls_made"] == 0
+    assert any("skipped adzuna fetch" in w.lower() for w in f_out["warnings"])

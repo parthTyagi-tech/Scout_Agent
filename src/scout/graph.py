@@ -86,6 +86,22 @@ def _route_after_approve_plan(state: AgentState) -> str:
 
 def _route_after_dedupe(state: AgentState) -> str | list[Send]:
     """Conditional edge #2: broaden if sparse (< MIN_POSTINGS_ENOUGH) and retries remain, else fan out batches."""
+    loc_res = state.get("location_resolution")
+    search_plan = state.get("search_plan")
+    effective_role = str(
+        state.get("role")
+        or (search_plan.title_variants[0] if search_plan and search_plan.title_variants else "")
+    ).strip()
+    effective_loc = str(state.get("location") or (search_plan.location if search_plan else "") or "").strip()
+    if (
+        (loc_res is not None and not loc_res.supported)
+        or not effective_role
+        or not effective_loc
+        or effective_loc.casefold() == "unspecified"
+    ):
+        # Never waste broaden retries / Adzuna calls when role/location is missing or market is unsupported.
+        return fan_out_analysis_batches(state)
+
     relevant_count = len(state.get("relevant_posting_ids", []))
     retry_count = int(state.get("retry_count", 0))
     if relevant_count < config.MIN_POSTINGS_ENOUGH and retry_count < config.MAX_BROADEN_RETRIES:
